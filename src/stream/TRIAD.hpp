@@ -57,11 +57,17 @@ public:
   void defineCudaVariantTunings();
   void defineHipVariantTunings();
   void defineSyclVariantTunings();
+#if defined(RUN_SVERD)
+  void defineSverdVariantTunings();
+#endif
 
   void runSeqVariant(VariantID vid);
   void runOpenMPVariant(VariantID vid);
   void runOpenMPTargetVariant(VariantID vid);
   void runKokkosVariant(VariantID vid);
+#if defined(RUN_SVERD)
+  void runSverdVariant(VariantID vid);
+#endif
 
   template < size_t block_size >
   void runCudaVariantImpl(VariantID vid);

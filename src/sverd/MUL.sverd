@@ -1,0 +1,17 @@
+// Sverd variant of the MUL kernel of the RAJA Performance Suite (pilot).
+// The C++ side keeps the repetition loop and the timer, and calls
+// `sverd_stream_mul` once per repetition.
+
+fn mul(b: View<mut f64, 1>, c: View<f64, 1>, alpha: f64) {
+  for i in 0..b.len() {
+    b[i] = alpha * c[i];
+  }
+}
+
+pub extern "C" fn sverd_stream_mul(b: *mut f64, c: *f64, alpha: f64, n: isize) {
+  unsafe {
+    mul(View::<mut f64, 1>::from_raw(b, n),
+      View::<f64, 1>::from_raw(c, n),
+      alpha);
+  }
+}

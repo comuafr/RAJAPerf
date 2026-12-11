@@ -262,6 +262,8 @@ enum VariantID {
   Base_SYCL,
   RAJA_SYCL,
 
+  Sverd_Seq,
+
   NumVariants // Keep this one last and NEVER comment out (!!)
 
 };

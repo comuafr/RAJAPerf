@@ -180,6 +180,10 @@ public:
   virtual void defineSyclVariantTunings() {}
 #endif
 
+#if defined(RUN_SVERD)
+  virtual void defineSverdVariantTunings() {}
+#endif
+
   template < auto method >
   void addVariantTuning(VariantID vid, std::string name,
                         TuningAttribute attrs = TuningAttribute::none)
@@ -215,6 +219,10 @@ public:
 
 #if defined(RAJA_ENABLE_SYCL)
     defineSyclVariantTunings();
+#endif
+
+#if defined(RUN_SVERD)
+    defineSverdVariantTunings();
 #endif
   }
 

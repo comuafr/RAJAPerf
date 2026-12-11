@@ -364,6 +364,8 @@ static const std::string VariantNames [] =
   std::string("Base_SYCL"),
   std::string("RAJA_SYCL"),
 
+  std::string("Sverd_Seq"),
+
   std::string("Unknown Variant")  // Keep this at the end and DO NOT remove....
 
 }; // END VariantNames
@@ -638,6 +640,12 @@ bool isVariantAvailable(VariantID vid)
 #if defined(RAJA_ENABLE_SYCL)
   if ( vid == Base_SYCL ||
        vid == RAJA_SYCL ) {
+    ret_val = true;
+  }
+#endif
+
+#if defined(RUN_SVERD)
+  if ( vid == Sverd_Seq ) {
     ret_val = true;
   }
 #endif

@@ -20,6 +20,9 @@ add_subdirectory(polybench)
 add_subdirectory(polybench-kokkos)
 add_subdirectory(stream)
 add_subdirectory(stream-kokkos)
+if(ENABLE_SVERD)
+  add_subdirectory(sverd)
+endif()
 add_subdirectory(algorithm)
 add_subdirectory(comm)
 
@@ -37,6 +40,9 @@ set(RAJA_PERFSUITE_LIBS
     stream-kokkos
     algorithm
     comm)
+if(ENABLE_SVERD)
+  list(APPEND RAJA_PERFSUITE_LIBS sverd-kernels)
+endif()
 set(RAJA_PERFSUITE_EXECUTABLE_DEPENDS ${RAJA_PERFSUITE_LIBS})
 list(APPEND RAJA_PERFSUITE_EXECUTABLE_DEPENDS ${RAJA_PERFSUITE_DEPENDS})
 

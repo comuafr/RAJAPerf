@@ -1,0 +1,27 @@
+// Sverd variant of the IF_QUAD kernel of the RAJA Performance Suite (pilot).
+// The C++ side keeps the repetition loop and the timer, and calls
+// `sverd_basic_if_quad` once per repetition.
+
+fn if_quad(a: View<f64, 1>, b: View<f64, 1>, c: View<f64, 1>, x1: View<mut f64, 1>, x2: View<mut f64, 1>) {
+  for i in 0..x1.len() {
+    let s = b[i] * b[i] - 4.0 * a[i] * c[i];
+    if s >= 0.0 {
+      let r = sqrt(s);
+      x2[i] = (-b[i] + r) / (2.0 * a[i]);
+      x1[i] = (-b[i] - r) / (2.0 * a[i]);
+    } else {
+      x2[i] = 0.0;
+      x1[i] = 0.0;
+    }
+  }
+}
+
+pub extern "C" fn sverd_basic_if_quad(a: *f64, b: *f64, c: *f64, x1: *mut f64, x2: *mut f64, n: isize) {
+  unsafe {
+    if_quad(View::<f64, 1>::from_raw(a, n),
+      View::<f64, 1>::from_raw(b, n),
+      View::<f64, 1>::from_raw(c, n),
+      View::<mut f64, 1>::from_raw(x1, n),
+      View::<mut f64, 1>::from_raw(x2, n));
+  }
+}

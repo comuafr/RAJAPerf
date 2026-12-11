@@ -65,6 +65,15 @@ endif()
 
 option(ENABLE_KOKKOS "Include Kokkos implementations of the kernels in the RAJA Perfsuite" Off)
 
+# Sverd variants of the kernels (pilot): each kernel is a .sverd file
+# compiled by sverdc to an object that exports a C symbol.
+option(ENABLE_SVERD "Include Sverd implementations of the kernels in the RAJA Perfsuite" Off)
+set(SVERDC "sverdc" CACHE FILEPATH "The Sverd compiler")
+set(SVERD_FLAGS "-O2;-march=native" CACHE STRING "Options given to sverdc")
+if(ENABLE_SVERD)
+  add_definitions(-DRUN_SVERD)
+endif()
+
 #
 # Define RAJA PERFSUITE settings...
 #

@@ -1,0 +1,18 @@
+// Sverd variant of the TRIAD kernel of the RAJA Performance Suite (pilot).
+// The C++ side keeps the repetition loop and the timer, and calls
+// `sverd_stream_triad` once per repetition.
+
+fn triad(a: View<mut f64, 1>, b: View<f64, 1>, c: View<f64, 1>, alpha: f64) {
+  for i in 0..a.len() {
+    a[i] = b[i] + alpha * c[i];
+  }
+}
+
+pub extern "C" fn sverd_stream_triad(a: *mut f64, b: *f64, c: *f64, alpha: f64, n: isize) {
+  unsafe {
+    triad(View::<mut f64, 1>::from_raw(a, n),
+      View::<f64, 1>::from_raw(b, n),
+      View::<f64, 1>::from_raw(c, n),
+      alpha);
+  }
+}

@@ -1,0 +1,16 @@
+// Sverd variant of the COPY kernel of the RAJA Performance Suite (pilot).
+// The C++ side keeps the repetition loop and the timer, and calls
+// `sverd_stream_copy` once per repetition.
+
+fn copy(a: View<f64, 1>, c: View<mut f64, 1>) {
+  for i in 0..c.len() {
+    c[i] = a[i];
+  }
+}
+
+pub extern "C" fn sverd_stream_copy(a: *f64, c: *mut f64, n: isize) {
+  unsafe {
+    copy(View::<f64, 1>::from_raw(a, n),
+      View::<mut f64, 1>::from_raw(c, n));
+  }
+}

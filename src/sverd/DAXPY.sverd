@@ -1,0 +1,17 @@
+// Sverd variant of the DAXPY kernel of the RAJA Performance Suite (pilot).
+// The C++ side keeps the repetition loop and the timer, and calls
+// `sverd_basic_daxpy` once per repetition.
+
+fn daxpy(x: View<f64, 1>, y: View<mut f64, 1>, a: f64) {
+  for i in 0..y.len() {
+    y[i] += a * x[i];
+  }
+}
+
+pub extern "C" fn sverd_basic_daxpy(x: *f64, y: *mut f64, a: f64, n: isize) {
+  unsafe {
+    daxpy(View::<f64, 1>::from_raw(x, n),
+      View::<mut f64, 1>::from_raw(y, n),
+      a);
+  }
+}
