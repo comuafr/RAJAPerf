@@ -1,0 +1,13 @@
+// Lcals FIRST_SUM, the Sverd variant of the RAJA Performance Suite.
+
+fn first_sum(y: View<f64, 1>, x: View<mut f64, 1>) {
+    parallel for i in 1..x.len() {
+        x[i] = y[i - 1] + y[i];
+    }
+}
+
+pub extern "C" fn sverd_lcals_first_sum(n: isize, y: *f64, x: *mut f64) {
+    unsafe {
+        first_sum(View::<f64, 1>::from_raw(y, n), View::<mut f64, 1>::from_raw(x, n));
+    }
+}

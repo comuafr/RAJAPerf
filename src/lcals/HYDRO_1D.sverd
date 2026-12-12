@@ -1,0 +1,15 @@
+// Lcals HYDRO_1D, the Sverd variant of the RAJA Performance Suite.
+
+fn hydro_1d(q: f64, r: f64, t: f64, y: View<f64, 1>, z: View<f64, 1>, x: View<mut f64, 1>) {
+    parallel for i in 0..x.len() {
+        x[i] = q + y[i] * (r * z[i] + t * z[i + 1]);
+    }
+}
+
+pub extern "C" fn sverd_lcals_hydro_1d(n: isize, q: f64, r: f64, t: f64, y: *f64, z: *f64,
+                                       x: *mut f64) {
+    unsafe {
+        hydro_1d(q, r, t, View::<f64, 1>::from_raw(y, n), View::<f64, 1>::from_raw(z, n + 1),
+                 View::<mut f64, 1>::from_raw(x, n));
+    }
+}

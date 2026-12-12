@@ -1,0 +1,18 @@
+// Lcals EOS, the Sverd variant of the RAJA Performance Suite.
+
+fn eos(q: f64, r: f64, t: f64, y: View<f64, 1>, z: View<f64, 1>, u: View<f64, 1>,
+       x: View<mut f64, 1>) {
+    parallel for i in 0..x.len() {
+        x[i] = u[i] + r * (z[i] + r * y[i]) +
+               t * (u[i + 3] + r * (u[i + 2] + r * u[i + 1]) +
+                    t * (u[i + 6] + q * (u[i + 5] + q * u[i + 4])));
+    }
+}
+
+pub extern "C" fn sverd_lcals_eos(n: isize, q: f64, r: f64, t: f64, y: *f64, z: *f64,
+                                  u: *f64, x: *mut f64) {
+    unsafe {
+        eos(q, r, t, View::<f64, 1>::from_raw(y, n), View::<f64, 1>::from_raw(z, n),
+            View::<f64, 1>::from_raw(u, n + 6), View::<mut f64, 1>::from_raw(x, n));
+    }
+}

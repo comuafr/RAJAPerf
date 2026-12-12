@@ -12,6 +12,10 @@
 #include "RAJA/RAJA.hpp"
 
 #include <iostream>
+
+#if defined(RUN_SVERD)
+extern "C" void sverd_lcals_planckian(long n, const double* x, const double* u, const double* v, double* y, double* w);
+#endif
 #include <cmath>
 
 namespace rajaperf
@@ -93,6 +97,24 @@ void PLANCKIAN::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("PLANCKIAN_1");
+        sverd_lcals_planckian(iend, x, u, v, y, w);
+        RP_CALI_SUBKERNEL_END("PLANCKIAN_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  PLANCKIAN : Unknown variant id = " << vid << std::endl;
     }
@@ -101,7 +123,7 @@ void PLANCKIAN::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(PLANCKIAN, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(PLANCKIAN, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
 
 } // end namespace lcals
 } // end namespace rajaperf

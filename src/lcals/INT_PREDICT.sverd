@@ -1,0 +1,23 @@
+// Lcals INT_PREDICT, the Sverd variant of the RAJA Performance Suite: `px`
+// holds 13 columns of `n` values, and the first is computed from the others.
+
+fn int_predict(n: isize, dm22: f64, dm23: f64, dm24: f64, dm25: f64, dm26: f64, dm27: f64,
+               dm28: f64, c0: f64, px: View<mut f64, 1>) {
+    parallel for i in 0..n {
+        px[i] = dm28 * px[i + n * 12] + dm27 * px[i + n * 11] +
+                dm26 * px[i + n * 10] + dm25 * px[i + n * 9] +
+                dm24 * px[i + n * 8] + dm23 * px[i + n * 7] +
+                dm22 * px[i + n * 6] +
+                c0 * (px[i + n * 4] + px[i + n * 5]) +
+                px[i + n * 2];
+    }
+}
+
+pub extern "C" fn sverd_lcals_int_predict(n: isize, dm22: f64, dm23: f64, dm24: f64, dm25: f64,
+                                          dm26: f64, dm27: f64, dm28: f64, c0: f64,
+                                          px: *mut f64) {
+    unsafe {
+        int_predict(n, dm22, dm23, dm24, dm25, dm26, dm27, dm28, c0,
+                    View::<mut f64, 1>::from_raw(px, 13 * n));
+    }
+}

@@ -13,6 +13,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" void sverd_lcals_eos(long n, double q, double r, double t, const double* y, const double* z, const double* u, double* x);
+#endif
+
 namespace rajaperf
 {
 namespace lcals
@@ -92,6 +96,24 @@ void EOS::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("EOS_1");
+        sverd_lcals_eos(iend - ibegin, q, r, t, y, z, u, x);
+        RP_CALI_SUBKERNEL_END("EOS_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  EOS : Unknown variant id = " << vid << std::endl;
     }
@@ -100,7 +122,7 @@ void EOS::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(EOS, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(EOS, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
 
 } // end namespace lcals
 } // end namespace rajaperf

@@ -1,0 +1,18 @@
+// Lcals PLANCKIAN, the Sverd variant of the RAJA Performance Suite.
+
+fn planckian(x: View<f64, 1>, u: View<f64, 1>, v: View<f64, 1>, y: View<mut f64, 1>,
+             w: View<mut f64, 1>) {
+    parallel for i in 0..w.len() {
+        y[i] = u[i] / v[i];
+        w[i] = x[i] / (exp(y[i]) - 1.0);
+    }
+}
+
+pub extern "C" fn sverd_lcals_planckian(n: isize, x: *f64, u: *f64, v: *f64, y: *mut f64,
+                                        w: *mut f64) {
+    unsafe {
+        planckian(View::<f64, 1>::from_raw(x, n), View::<f64, 1>::from_raw(u, n),
+                  View::<f64, 1>::from_raw(v, n), View::<mut f64, 1>::from_raw(y, n),
+                  View::<mut f64, 1>::from_raw(w, n));
+    }
+}

@@ -1,0 +1,24 @@
+// Lcals GEN_LIN_RECUR, the Sverd variant of the RAJA Performance Suite.
+
+fn gen_lin_recur(kb5i: isize, sa: View<f64, 1>, sb: View<f64, 1>, b5: View<mut f64, 1>,
+                 stb5: View<mut f64, 1>) {
+    let n = stb5.len();
+    parallel for k in 0..n {
+        b5[k + kb5i] = sa[k] + stb5[k] * sb[k];
+        stb5[k] = b5[k + kb5i] - stb5[k];
+    }
+    parallel for i in 1..n + 1 {
+        let k = n - i;
+        b5[k + kb5i] = sa[k] + stb5[k] * sb[k];
+        stb5[k] = b5[k + kb5i] - stb5[k];
+    }
+}
+
+pub extern "C" fn sverd_lcals_gen_lin_recur(n: isize, kb5i: isize, sa: *f64, sb: *f64,
+                                            b5: *mut f64, stb5: *mut f64) {
+    unsafe {
+        gen_lin_recur(kb5i, View::<f64, 1>::from_raw(sa, n), View::<f64, 1>::from_raw(sb, n),
+                      View::<mut f64, 1>::from_raw(b5, n + kb5i),
+                      View::<mut f64, 1>::from_raw(stb5, n));
+    }
+}

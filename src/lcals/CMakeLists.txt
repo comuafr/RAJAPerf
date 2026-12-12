@@ -7,9 +7,13 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
+sverd_kernel_objects(lcals_sverd DIFF_PREDICT EOS FIRST_DIFF FIRST_MIN FIRST_SUM
+                     GEN_LIN_RECUR HYDRO_1D INT_PREDICT PLANCKIAN TRIDIAG_ELIM)
+
 blt_add_library(
   NAME lcals
-  SOURCES DIFF_PREDICT.cpp
+  SOURCES ${lcals_sverd}
+          DIFF_PREDICT.cpp
           DIFF_PREDICT-Seq.cpp
           DIFF_PREDICT-Hip.cpp
           DIFF_PREDICT-Cuda.cpp

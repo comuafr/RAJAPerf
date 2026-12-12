@@ -13,6 +13,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" void sverd_lcals_diff_predict(long n, const double* cx, double* px);
+#endif
+
 namespace rajaperf
 {
 namespace lcals
@@ -92,6 +96,24 @@ void DIFF_PREDICT::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("DIFF_PREDICT_1");
+        sverd_lcals_diff_predict(iend, cx + offset * 4, px + offset * 4);
+        RP_CALI_SUBKERNEL_END("DIFF_PREDICT_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  DIFF_PREDICT : Unknown variant id = " << vid << std::endl;
     }
@@ -100,7 +122,7 @@ void DIFF_PREDICT::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(DIFF_PREDICT, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(DIFF_PREDICT, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
 
 } // end namespace lcals
 } // end namespace rajaperf

@@ -1,0 +1,32 @@
+// Lcals DIFF_PREDICT, the Sverd variant of the RAJA Performance Suite: `px`
+// holds 10 columns of `n` values.
+
+fn diff_predict(n: isize, cx: View<f64, 1>, px: View<mut f64, 1>) {
+    parallel for i in 0..n {
+        let mut ar = cx[i];
+        let mut br = ar - px[i];
+        px[i] = ar;
+        let mut cr = br - px[i + n];
+        px[i + n] = br;
+        ar = cr - px[i + n * 2];
+        px[i + n * 2] = cr;
+        br = ar - px[i + n * 3];
+        px[i + n * 3] = ar;
+        cr = br - px[i + n * 4];
+        px[i + n * 4] = br;
+        ar = cr - px[i + n * 5];
+        px[i + n * 5] = cr;
+        br = ar - px[i + n * 6];
+        px[i + n * 6] = ar;
+        cr = br - px[i + n * 7];
+        px[i + n * 7] = br;
+        px[i + n * 9] = cr - px[i + n * 8];
+        px[i + n * 8] = cr;
+    }
+}
+
+pub extern "C" fn sverd_lcals_diff_predict(n: isize, cx: *f64, px: *mut f64) {
+    unsafe {
+        diff_predict(n, View::<f64, 1>::from_raw(cx, n), View::<mut f64, 1>::from_raw(px, 10 * n));
+    }
+}

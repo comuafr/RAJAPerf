@@ -1,0 +1,20 @@
+// Lcals FIRST_MIN, the Sverd variant of the RAJA Performance Suite: the
+// position of the first minimum.
+
+fn first_min(x: View<f64, 1>, init: f64, initloc: isize) -> isize {
+    let mut val = init;
+    let mut loc = initloc;
+    for i in 0..x.len() {
+        if x[i] < val {
+            val = x[i];
+            loc = i;
+        }
+    }
+    return loc;
+}
+
+pub extern "C" fn sverd_lcals_first_min(n: isize, x: *f64, init: f64, initloc: isize) -> isize {
+    unsafe {
+        return first_min(View::<f64, 1>::from_raw(x, n), init, initloc);
+    }
+}

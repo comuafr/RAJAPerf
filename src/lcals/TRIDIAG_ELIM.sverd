@@ -1,0 +1,15 @@
+// Lcals TRIDIAG_ELIM, the Sverd variant of the RAJA Performance Suite.
+
+fn tridiag_elim(xin: View<f64, 1>, y: View<f64, 1>, z: View<f64, 1>, xout: View<mut f64, 1>) {
+    parallel for i in 1..xout.len() {
+        xout[i] = z[i] * (y[i] - xin[i - 1]);
+    }
+}
+
+pub extern "C" fn sverd_lcals_tridiag_elim(n: isize, xin: *f64, y: *f64, z: *f64,
+                                           xout: *mut f64) {
+    unsafe {
+        tridiag_elim(View::<f64, 1>::from_raw(xin, n), View::<f64, 1>::from_raw(y, n),
+                     View::<f64, 1>::from_raw(z, n), View::<mut f64, 1>::from_raw(xout, n));
+    }
+}
