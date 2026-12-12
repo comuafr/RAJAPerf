@@ -1,0 +1,33 @@
+// Basic COPY8, the Sverd variant of the RAJA Performance Suite.
+
+fn copy8(x0: View<f64, 1>, x1: View<f64, 1>, x2: View<f64, 1>, x3: View<f64, 1>,
+         x4: View<f64, 1>, x5: View<f64, 1>, x6: View<f64, 1>, x7: View<f64, 1>,
+         y0: View<mut f64, 1>, y1: View<mut f64, 1>, y2: View<mut f64, 1>, y3: View<mut f64, 1>,
+         y4: View<mut f64, 1>, y5: View<mut f64, 1>, y6: View<mut f64, 1>, y7: View<mut f64, 1>) {
+    parallel for i in 0..y0.len() {
+        y0[i] = x0[i];
+        y1[i] = x1[i];
+        y2[i] = x2[i];
+        y3[i] = x3[i];
+        y4[i] = x4[i];
+        y5[i] = x5[i];
+        y6[i] = x6[i];
+        y7[i] = x7[i];
+    }
+}
+
+// `x` and `y` are arrays of eight pointers.
+pub extern "C" fn sverd_basic_copy8(n: isize, x: **f64, y: **mut f64) {
+    unsafe {
+        let xs = View::<*f64, 1>::from_raw(x, 8);
+        let ys = View::<*mut f64, 1>::from_raw(y, 8);
+        copy8(View::<f64, 1>::from_raw(xs[0], n), View::<f64, 1>::from_raw(xs[1], n),
+              View::<f64, 1>::from_raw(xs[2], n), View::<f64, 1>::from_raw(xs[3], n),
+              View::<f64, 1>::from_raw(xs[4], n), View::<f64, 1>::from_raw(xs[5], n),
+              View::<f64, 1>::from_raw(xs[6], n), View::<f64, 1>::from_raw(xs[7], n),
+              View::<mut f64, 1>::from_raw(ys[0], n), View::<mut f64, 1>::from_raw(ys[1], n),
+              View::<mut f64, 1>::from_raw(ys[2], n), View::<mut f64, 1>::from_raw(ys[3], n),
+              View::<mut f64, 1>::from_raw(ys[4], n), View::<mut f64, 1>::from_raw(ys[5], n),
+              View::<mut f64, 1>::from_raw(ys[6], n), View::<mut f64, 1>::from_raw(ys[7], n));
+    }
+}

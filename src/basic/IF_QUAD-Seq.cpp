@@ -13,6 +13,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" void sverd_basic_if_quad(long n, const double* a, const double* b, const double* c, double* x1, double* x2);
+#endif
+
 namespace rajaperf
 {
 namespace basic
@@ -92,6 +96,24 @@ void IF_QUAD::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("IF_QUAD_1");
+        sverd_basic_if_quad(iend - ibegin, a, b, c, x1, x2);
+        RP_CALI_SUBKERNEL_END("IF_QUAD_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  IF_QUAD : Unknown variant id = " << vid << std::endl;
     }
@@ -100,7 +122,7 @@ void IF_QUAD::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(IF_QUAD, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(IF_QUAD, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

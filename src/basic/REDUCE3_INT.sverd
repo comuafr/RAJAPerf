@@ -1,0 +1,25 @@
+// Basic REDUCE3_INT, the Sverd variant of the RAJA Performance Suite: sum,
+// minimum and maximum of integers in one pass. Integer operations are
+// associative: an ordinary loop, `reduce` would add nothing (and takes one
+// operator only).
+
+fn reduce3_int(vec: View<i32, 1>, sum: &mut i32, lo: &mut i32, hi: &mut i32) {
+    let mut vsum = *sum;
+    let mut vmin = *lo;
+    let mut vmax = *hi;
+    for i in 0..vec.len() {
+        vsum += vec[i];
+        vmin = min(vmin, vec[i]);
+        vmax = max(vmax, vec[i]);
+    }
+    *sum = vsum;
+    *lo = vmin;
+    *hi = vmax;
+}
+
+pub extern "C" fn sverd_basic_reduce3_int(n: isize, vec: *i32, sum: *mut i32, lo: *mut i32,
+                                          hi: *mut i32) {
+    unsafe {
+        reduce3_int(View::<i32, 1>::from_raw(vec, n), &mut *sum, &mut *lo, &mut *hi);
+    }
+}

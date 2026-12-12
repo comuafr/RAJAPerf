@@ -15,6 +15,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" double sverd_basic_trap_int(long n, double x0, double xp, double y, double yp, double h, double init);
+#endif
+
 namespace rajaperf
 {
 namespace basic
@@ -140,6 +144,24 @@ void TRAP_INT::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("TRAP_INT_1");
+        m_sumx += sverd_basic_trap_int(iend - ibegin, x0, xp, y, yp, h, m_sumx_init) * h;
+        RP_CALI_SUBKERNEL_END("TRAP_INT_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  TRAP_INT : Unknown variant id = " << vid << std::endl;
     }
@@ -151,7 +173,7 @@ void TRAP_INT::runSeqVariant(VariantID vid)
 void TRAP_INT::defineSeqVariantTunings()
 {
 
-  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq}) {
+  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq}) {
 
     addVariantTuning<&TRAP_INT::runSeqVariant<0>>(
         vid, "default");

@@ -1,0 +1,13 @@
+// Basic INIT_VIEW1D, the Sverd variant of the RAJA Performance Suite.
+
+fn init_view1d(v: f64, a: View<mut f64, 1>) {
+    parallel for i in 0..a.len() {
+        a[i] = (i + 1) as f64 * v;
+    }
+}
+
+pub extern "C" fn sverd_basic_init_view1d(n: isize, v: f64, a: *mut f64) {
+    unsafe {
+        init_view1d(v, View::<mut f64, 1>::from_raw(a, n));
+    }
+}

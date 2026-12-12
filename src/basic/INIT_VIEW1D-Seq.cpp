@@ -13,6 +13,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" void sverd_basic_init_view1d(long n, double v, double* a);
+#endif
+
 namespace rajaperf
 {
 namespace basic
@@ -96,6 +100,24 @@ void INIT_VIEW1D::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("INIT_VIEW1D_1");
+        sverd_basic_init_view1d(iend - ibegin, v, a);
+        RP_CALI_SUBKERNEL_END("INIT_VIEW1D_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  INIT_VIEW1D : Unknown variant id = " << vid << std::endl;
     }
@@ -104,7 +126,7 @@ void INIT_VIEW1D::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(INIT_VIEW1D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(INIT_VIEW1D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

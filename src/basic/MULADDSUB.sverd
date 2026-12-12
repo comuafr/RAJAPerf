@@ -1,0 +1,19 @@
+// Basic MULADDSUB, the Sverd variant of the RAJA Performance Suite.
+
+fn muladdsub(in1: View<f64, 1>, in2: View<f64, 1>, out1: View<mut f64, 1>,
+             out2: View<mut f64, 1>, out3: View<mut f64, 1>) {
+    parallel for i in 0..out1.len() {
+        out1[i] = in1[i] * in2[i];
+        out2[i] = in1[i] + in2[i];
+        out3[i] = in1[i] - in2[i];
+    }
+}
+
+pub extern "C" fn sverd_basic_muladdsub(n: isize, in1: *f64, in2: *f64, out1: *mut f64,
+                                        out2: *mut f64, out3: *mut f64) {
+    unsafe {
+        muladdsub(View::<f64, 1>::from_raw(in1, n), View::<f64, 1>::from_raw(in2, n),
+                  View::<mut f64, 1>::from_raw(out1, n), View::<mut f64, 1>::from_raw(out2, n),
+                  View::<mut f64, 1>::from_raw(out3, n));
+    }
+}

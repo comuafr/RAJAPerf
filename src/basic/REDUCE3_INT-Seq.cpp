@@ -14,6 +14,10 @@
 #include <limits>
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" void sverd_basic_reduce3_int(long n, const int* vec, int* sum, int* lo, int* hi);
+#endif
+
 namespace rajaperf
 {
 namespace basic
@@ -160,6 +164,30 @@ void REDUCE3_INT::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("REDUCE3_INT_1");
+        Int_type vsum = m_vsum_init;
+        Int_type vmin = m_vmin_init;
+        Int_type vmax = m_vmax_init;
+        sverd_basic_reduce3_int(iend - ibegin, vec, &vsum, &vmin, &vmax);
+        m_vsum = vsum;
+        m_vmin = vmin;
+        m_vmax = vmax;
+        RP_CALI_SUBKERNEL_END("REDUCE3_INT_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  REDUCE3_INT : Unknown variant id = " << vid << std::endl;
     }
@@ -171,7 +199,7 @@ void REDUCE3_INT::runSeqVariant(VariantID vid)
 void REDUCE3_INT::defineSeqVariantTunings()
 {
 
-  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq}) {
+  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq}) {
 
     addVariantTuning<&REDUCE3_INT::runSeqVariant<0>>(
         vid, "default");

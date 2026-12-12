@@ -1,0 +1,14 @@
+// Basic INIT_VIEW1D_OFFSET, the Sverd variant of the RAJA Performance Suite:
+// the index runs from 1 to n, on an array that starts at 0.
+
+fn init_view1d_offset(v: f64, a: View<mut f64, 1>) {
+    parallel for i in 1..a.len() + 1 {
+        a[i - 1] = i as f64 * v;
+    }
+}
+
+pub extern "C" fn sverd_basic_init_view1d_offset(n: isize, v: f64, a: *mut f64) {
+    unsafe {
+        init_view1d_offset(v, View::<mut f64, 1>::from_raw(a, n));
+    }
+}

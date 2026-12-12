@@ -1,0 +1,14 @@
+// Basic PI_REDUCE, the Sverd variant of the RAJA Performance Suite.
+
+fn pi_reduce(n: isize, dx: f64, init: f64) -> f64 {
+    let mut pi = init;
+    reduce(+: pi) for i in 0..n {
+        let x = (i as f64 + 0.5) * dx;
+        pi += dx / (1.0 + x * x);
+    }
+    return pi;
+}
+
+pub extern "C" fn sverd_basic_pi_reduce(n: isize, dx: f64, init: f64) -> f64 {
+    return pi_reduce(n, dx, init);
+}

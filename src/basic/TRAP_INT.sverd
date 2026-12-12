@@ -1,0 +1,21 @@
+// Basic TRAP_INT, the Sverd variant of the RAJA Performance Suite.
+
+[[pure]]
+fn trap_int_func(x: f64, y: f64, xp: f64, yp: f64) -> f64 {
+    let denom = (x - xp) * (x - xp) + (y - yp) * (y - yp);
+    return 1.0 / sqrt(denom);
+}
+
+fn trap_int(n: isize, x0: f64, xp: f64, y: f64, yp: f64, h: f64, init: f64) -> f64 {
+    let mut sumx = init;
+    reduce(+: sumx) for i in 0..n {
+        let x = x0 + i as f64 * h;
+        sumx += trap_int_func(x, y, xp, yp);
+    }
+    return sumx;
+}
+
+pub extern "C" fn sverd_basic_trap_int(n: isize, x0: f64, xp: f64, y: f64, yp: f64, h: f64,
+                                       init: f64) -> f64 {
+    return trap_int(n, x0, xp, y, yp, h, init);
+}

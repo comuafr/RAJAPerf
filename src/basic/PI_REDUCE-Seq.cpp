@@ -13,6 +13,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" double sverd_basic_pi_reduce(long n, double dx, double init);
+#endif
+
 namespace rajaperf
 {
 namespace basic
@@ -180,6 +184,24 @@ void PI_REDUCE::runSeqVariant(VariantID vid)
     }
 #endif
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("PI_REDUCE_1");
+        m_pi = 4.0 * sverd_basic_pi_reduce(iend - ibegin, dx, m_pi_init);
+        RP_CALI_SUBKERNEL_END("PI_REDUCE_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  PI_REDUCE : Unknown variant id = " << vid << std::endl;
     }
@@ -191,7 +213,7 @@ void PI_REDUCE::runSeqVariant(VariantID vid)
 void PI_REDUCE::defineSeqVariantTunings()
 {
 
-  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq}) {
+  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq}) {
 
     addVariantTuning<&PI_REDUCE::runSeqVariant<0>>(
         vid, "default");

@@ -1,0 +1,15 @@
+// Basic NESTED_INIT, the Sverd variant of the RAJA Performance Suite: a
+// rank 3 view. The first index is the fastest in memory, as in Fortran: it
+// is the one of the innermost loop.
+
+fn nested_init(a: View<mut f64, 3>) {
+    parallel for k in 0..a.extent(2), j in 0..a.extent(1), i in 0..a.extent(0) {
+        a[i, j, k] = 0.00000001 * i as f64 * j as f64 * k as f64;
+    }
+}
+
+pub extern "C" fn sverd_basic_nested_init(ni: isize, nj: isize, nk: isize, array: *mut f64) {
+    unsafe {
+        nested_init(View::<mut f64, 3>::from_raw(array, ni, nj, nk));
+    }
+}

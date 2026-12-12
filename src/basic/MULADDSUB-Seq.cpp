@@ -13,6 +13,10 @@
 
 #include <iostream>
 
+#if defined(RUN_SVERD)
+extern "C" void sverd_basic_muladdsub(long n, const double* in1, const double* in2, double* out1, double* out2, double* out3);
+#endif
+
 namespace rajaperf
 {
 namespace basic
@@ -92,6 +96,24 @@ void MULADDSUB::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("MULADDSUB_1");
+        sverd_basic_muladdsub(iend - ibegin, in1, in2, out1, out2, out3);
+        RP_CALI_SUBKERNEL_END("MULADDSUB_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  MULADDSUB : Unknown variant id = " << vid << std::endl;
     }
@@ -100,7 +122,7 @@ void MULADDSUB::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(MULADDSUB, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(MULADDSUB, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf
