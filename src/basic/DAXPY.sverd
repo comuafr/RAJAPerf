@@ -1,0 +1,13 @@
+// Basic DAXPY, the Sverd variant of the RAJA Performance Suite.
+
+fn daxpy(a: f64, x: View<f64, 1>, y: View<mut f64, 1>) {
+    parallel for i in 0..y.len() {
+        y[i] += a * x[i];
+    }
+}
+
+pub extern "C" fn sverd_basic_daxpy(n: isize, a: f64, x: *f64, y: *mut f64) {
+    unsafe {
+        daxpy(a, View::<f64, 1>::from_raw(x, n), View::<mut f64, 1>::from_raw(y, n));
+    }
+}

@@ -1,0 +1,15 @@
+// Stream DOT, the Sverd variant of the RAJA Performance Suite.
+
+fn dot(a: View<f64, 1>, b: View<f64, 1>, init: f64) -> f64 {
+    let mut s = init;
+    reduce(+: s) for i in 0..a.len() {
+        s += a[i] * b[i];
+    }
+    return s;
+}
+
+pub extern "C" fn sverd_stream_dot(n: isize, a: *f64, b: *f64, init: f64) -> f64 {
+    unsafe {
+        return dot(View::<f64, 1>::from_raw(a, n), View::<f64, 1>::from_raw(b, n), init);
+    }
+}

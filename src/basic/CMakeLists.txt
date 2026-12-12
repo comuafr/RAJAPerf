@@ -7,9 +7,12 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
+sverd_kernel_objects(basic_sverd DAXPY)
+
 blt_add_library(
   NAME basic
-  SOURCES ARRAY_OF_PTRS.cpp
+  SOURCES ${basic_sverd}
+          ARRAY_OF_PTRS.cpp
           ARRAY_OF_PTRS-Seq.cpp
           ARRAY_OF_PTRS-Hip.cpp
           ARRAY_OF_PTRS-Cuda.cpp

@@ -1,0 +1,14 @@
+// Stream TRIAD, the Sverd variant of the RAJA Performance Suite.
+
+fn triad(alpha: f64, b: View<f64, 1>, c: View<f64, 1>, a: View<mut f64, 1>) {
+    parallel for i in 0..a.len() {
+        a[i] = b[i] + alpha * c[i];
+    }
+}
+
+pub extern "C" fn sverd_stream_triad(n: isize, alpha: f64, b: *f64, c: *f64, a: *mut f64) {
+    unsafe {
+        triad(alpha, View::<f64, 1>::from_raw(b, n), View::<f64, 1>::from_raw(c, n),
+              View::<mut f64, 1>::from_raw(a, n));
+    }
+}

@@ -170,6 +170,37 @@ if (ENABLE_RAJA_SEQUENTIAL)
   add_definitions(-DRUN_RAJA_SEQ)
 endif ()
 
+# The Sverd_Seq variant: kernels written in Sverd (KERNEL.sverd next to the
+# C++ sources), compiled by sverdc and called from the Seq variant file.
+option(ENABLE_SVERD "Build the Sverd_Seq variant of the kernels that have one" Off)
+set(SVERDC "sverdc" CACHE FILEPATH "The Sverd compiler")
+set(SVERD_FLAGS "-O3;-march=native" CACHE STRING "Options of sverdc for the kernels")
+if (ENABLE_SVERD)
+  add_definitions(-DRUN_SVERD)
+endif ()
+
+# Sets OUT to the objects of the kernels named, to add to the SOURCES of
+# their group; empty without ENABLE_SVERD.
+function(sverd_kernel_objects OUT)
+  set(objects)
+  if (ENABLE_SVERD)
+    foreach(kernel ${ARGN})
+      set(source ${CMAKE_CURRENT_SOURCE_DIR}/${kernel}.sverd)
+      set(object ${CMAKE_CURRENT_BINARY_DIR}/${kernel}.sverd.o)
+      add_custom_command(
+        OUTPUT ${object}
+        COMMAND ${SVERDC} ${SVERD_FLAGS} -c ${source} -o ${object}
+        DEPENDS ${source} ${SVERDC}
+        COMMENT "Compiling the Sverd kernel ${kernel}"
+        VERBATIM)
+      set_source_files_properties(${object} PROPERTIES
+                                  EXTERNAL_OBJECT TRUE GENERATED TRUE)
+      list(APPEND objects ${object})
+    endforeach()
+  endif ()
+  set(${OUT} ${objects} PARENT_SCOPE)
+endfunction()
+
 if (ENABLE_OPENMP)
   add_definitions(-DRUN_OPENMP)
 endif ()

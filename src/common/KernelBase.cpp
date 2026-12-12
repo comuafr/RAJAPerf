@@ -172,6 +172,7 @@ DataSpace KernelBase::getDataSpace(VariantID vid) const
     case Base_Seq :
     case Lambda_Seq :
     case RAJA_Seq :
+    case Sverd_Seq :
       return run_params.getSeqDataSpace();
 
     case Base_OpenMP :
@@ -212,6 +213,7 @@ DataSpace KernelBase::getMPIDataSpace(VariantID vid) const
     case Base_Seq :
     case Lambda_Seq :
     case RAJA_Seq :
+    case Sverd_Seq :
       return run_params.getSeqMPIDataSpace();
 
     case Base_OpenMP :
@@ -252,6 +254,7 @@ DataSpace KernelBase::getReductionDataSpace(VariantID vid) const
     case Base_Seq :
     case Lambda_Seq :
     case RAJA_Seq :
+    case Sverd_Seq :
       return run_params.getSeqReductionDataSpace();
 
     case Base_OpenMP :

@@ -241,6 +241,7 @@ enum VariantID {
   Base_Seq = 0,
   Lambda_Seq,
   RAJA_Seq,
+  Sverd_Seq,  // the kernel written in Sverd and compiled by sverdc
 
   Base_OpenMP,
   Lambda_OpenMP,

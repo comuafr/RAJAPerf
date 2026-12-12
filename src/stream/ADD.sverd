@@ -1,0 +1,14 @@
+// Stream ADD, the Sverd variant of the RAJA Performance Suite.
+
+fn add(a: View<f64, 1>, b: View<f64, 1>, c: View<mut f64, 1>) {
+    parallel for i in 0..c.len() {
+        c[i] = a[i] + b[i];
+    }
+}
+
+pub extern "C" fn sverd_stream_add(n: isize, a: *f64, b: *f64, c: *mut f64) {
+    unsafe {
+        add(View::<f64, 1>::from_raw(a, n), View::<f64, 1>::from_raw(b, n),
+            View::<mut f64, 1>::from_raw(c, n));
+    }
+}

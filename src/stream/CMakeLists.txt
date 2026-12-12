@@ -7,9 +7,12 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
+sverd_kernel_objects(stream_sverd ADD COPY DOT MUL TRIAD)
+
 blt_add_library(
   NAME stream
-  SOURCES ADD.cpp
+  SOURCES ${stream_sverd}
+          ADD.cpp
           ADD-Seq.cpp 
           ADD-Hip.cpp
           ADD-Cuda.cpp
