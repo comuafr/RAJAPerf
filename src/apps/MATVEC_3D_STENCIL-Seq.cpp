@@ -15,6 +15,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, apps_matvec_3d_stencil, (long n, long len, long jp, long kp, const long* real_zones, const double* x, const double* dbl, const double* dbc, const double* dbr, const double* dcl, const double* dcc, const double* dcr, const double* dfl, const double* dfc, const double* dfr, const double* cbl, const double* cbc, const double* cbr, const double* ccl, const double* ccc, double* b))
+#endif
+
 namespace rajaperf
 {
 namespace apps
@@ -99,6 +105,27 @@ void MATVEC_3D_STENCIL::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("MATVEC_3D_STENCIL_1");
+        RP_FOREIGN(apps_matvec_3d_stencil)(iend - ibegin, m_zonal_array_length, m_domain->jp, m_domain->kp,
+                                          real_zones, x, dbl, dbc, dbr, dcl, dcc, dcr, dfl, dfc, dfr,
+                                          cbl, cbc, cbr, ccl, ccc, b);
+        RP_CALI_SUBKERNEL_END("MATVEC_3D_STENCIL_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  MATVEC_3D_STENCIL : Unknown variant id = " << vid << std::endl;
     }
@@ -107,7 +134,7 @@ void MATVEC_3D_STENCIL::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(MATVEC_3D_STENCIL, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(MATVEC_3D_STENCIL, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace apps
 } // end namespace rajaperf

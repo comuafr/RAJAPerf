@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_basic_init_view1d_offset(long n, double v, double* a);
+RP_FOREIGN_DECL(void, basic_init_view1d_offset, (long n, double v, double* a))
 #endif
 
 namespace rajaperf
@@ -101,14 +103,15 @@ void INIT_VIEW1D_OFFSET::runSeqVariant(VariantID vid)
 #endif // RUN_RAJA_SEQ
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
       for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
 
         RP_CALI_SUBKERNEL_BEGIN("INIT_VIEW1D_OFFSET_1");
-        sverd_basic_init_view1d_offset(iend - ibegin, v, a);
+        RP_FOREIGN(basic_init_view1d_offset)(iend - ibegin, v, a);
         RP_CALI_SUBKERNEL_END("INIT_VIEW1D_OFFSET_1");
 
       }
@@ -126,7 +129,7 @@ void INIT_VIEW1D_OFFSET::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(INIT_VIEW1D_OFFSET, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(INIT_VIEW1D_OFFSET, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

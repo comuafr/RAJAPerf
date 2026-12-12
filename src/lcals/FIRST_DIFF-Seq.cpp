@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_lcals_first_diff(long n, const double* y, double* x);
+RP_FOREIGN_DECL(void, lcals_first_diff, (long n, const double* y, double* x))
 #endif
 
 namespace rajaperf
@@ -97,14 +99,15 @@ void FIRST_DIFF::runSeqVariant(VariantID vid)
 #endif // RUN_RAJA_SEQ
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
       for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
 
         RP_CALI_SUBKERNEL_BEGIN("FIRST_DIFF_1");
-        sverd_lcals_first_diff(iend, y, x);
+        RP_FOREIGN(lcals_first_diff)(iend, y, x);
         RP_CALI_SUBKERNEL_END("FIRST_DIFF_1");
 
       }
@@ -122,7 +125,7 @@ void FIRST_DIFF::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(FIRST_DIFF, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(FIRST_DIFF, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace lcals
 } // end namespace rajaperf

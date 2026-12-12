@@ -1,0 +1,24 @@
+// Polybench FLOYD_WARSHALL, the Sverd variant of the RAJA Performance
+// Suite: for each intermediate vertex `k`, the shorter of the path `i` to
+// `j` and of the one through `k`, read in `pin` and written in `pout`. The
+// C++ arrays are row-major: `pin[j + i * N]` is `pin[j, i]` here.
+
+fn floyd_warshall(pin: View<f64, 2>, pout: View<mut f64, 2>) {
+    let n = pin.extent(0);
+    for k in 0..n {
+        parallel for i in 0..n, j in 0..n {
+            if pin[j, i] < pin[k, i] + pin[j, k] {
+                pout[j, i] = pin[j, i];
+            } else {
+                pout[j, i] = pin[k, i] + pin[j, k];
+            }
+        }
+    }
+}
+
+pub extern "C" fn sverd_polybench_floyd_warshall(n: isize, pin: *f64, pout: *mut f64) {
+    unsafe {
+        floyd_warshall(View::<f64, 2>::from_raw(pin, n, n),
+                       View::<mut f64, 2>::from_raw(pout, n, n));
+    }
+}

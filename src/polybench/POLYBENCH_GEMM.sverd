@@ -1,0 +1,26 @@
+// Polybench GEMM, the Sverd variant of the RAJA Performance Suite. The data
+// is row-major in C: the first index of a view is the second one of C.
+
+fn gemm(alpha: f64, beta: f64, a: View<f64, 2>, b: View<f64, 2>, c: View<mut f64, 2>) {
+    let ni = c.extent(1);
+    let nj = c.extent(0);
+    let nk = a.extent(0);
+    parallel for i in 0..ni {
+        for j in 0..nj {
+            let mut dot = 0.0;
+            c[j, i] *= beta;
+            reduce(+: dot) for k in 0..nk {
+                dot += alpha * a[k, i] * b[j, k];
+            }
+            c[j, i] = dot;
+        }
+    }
+}
+
+pub extern "C" fn sverd_polybench_gemm(ni: isize, nj: isize, nk: isize, alpha: f64, beta: f64,
+                                       a: *f64, b: *f64, c: *mut f64) {
+    unsafe {
+        gemm(alpha, beta, View::<f64, 2>::from_raw(a, nk, ni),
+             View::<f64, 2>::from_raw(b, nj, nk), View::<mut f64, 2>::from_raw(c, nj, ni));
+    }
+}

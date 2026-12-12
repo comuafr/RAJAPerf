@@ -1,0 +1,37 @@
+// Basic REDUCE_STRUCT, the Sverd variant of the RAJA Performance Suite: the
+// sums, minima and maxima of the coordinates of a set of points, six
+// reductions in one loop.
+
+fn reduce_struct(x: View<f64, 1>, y: View<f64, 1>, xsum_out: &mut f64, ysum_out: &mut f64,
+                 xmin_out: &mut f64, ymin_out: &mut f64, xmax_out: &mut f64,
+                 ymax_out: &mut f64) {
+    let mut xsum = *xsum_out;
+    let mut ysum = *ysum_out;
+    let mut xmin = *xmin_out;
+    let mut ymin = *ymin_out;
+    let mut xmax = *xmax_out;
+    let mut ymax = *ymax_out;
+    reduce(+: xsum, ysum) reduce(min: xmin, ymin) reduce(max: xmax, ymax) for i in 0..x.len() {
+        xsum += x[i];
+        xmin = min(xmin, x[i]);
+        xmax = max(xmax, x[i]);
+        ysum += y[i];
+        ymin = min(ymin, y[i]);
+        ymax = max(ymax, y[i]);
+    }
+    *xsum_out = xsum;
+    *ysum_out = ysum;
+    *xmin_out = xmin;
+    *ymin_out = ymin;
+    *xmax_out = xmax;
+    *ymax_out = ymax;
+}
+
+pub extern "C" fn sverd_basic_reduce_struct(n: isize, x: *f64, y: *f64, xsum: *mut f64,
+                                            ysum: *mut f64, xmin: *mut f64, ymin: *mut f64,
+                                            xmax: *mut f64, ymax: *mut f64) {
+    unsafe {
+        reduce_struct(View::<f64, 1>::from_raw(x, n), View::<f64, 1>::from_raw(y, n), &mut *xsum,
+                      &mut *ysum, &mut *xmin, &mut *ymin, &mut *xmax, &mut *ymax);
+    }
+}

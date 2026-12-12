@@ -1,0 +1,33 @@
+// Apps PRESSURE, the Sverd variant of the RAJA Performance Suite: the two
+// loops of one repetition.
+
+fn pressure(cls: f64, p_cut: f64, pmin: f64, eosvmax: f64, compression: View<f64, 1>,
+            e_old: View<f64, 1>, vnewc: View<f64, 1>, bvc: View<mut f64, 1>,
+            p_new: View<mut f64, 1>) {
+    let n = p_new.len();
+    parallel for i in 0..n {
+        bvc[i] = cls * (compression[i] + 1.0);
+    }
+    parallel for i in 0..n {
+        p_new[i] = bvc[i] * e_old[i];
+        if abs(p_new[i]) < p_cut {
+            p_new[i] = 0.0;
+        }
+        if vnewc[i] >= eosvmax {
+            p_new[i] = 0.0;
+        }
+        if p_new[i] < pmin {
+            p_new[i] = pmin;
+        }
+    }
+}
+
+pub extern "C" fn sverd_apps_pressure(n: isize, cls: f64, p_cut: f64, pmin: f64, eosvmax: f64,
+                                      compression: *f64, e_old: *f64, vnewc: *f64,
+                                      bvc: *mut f64, p_new: *mut f64) {
+    unsafe {
+        pressure(cls, p_cut, pmin, eosvmax, View::<f64, 1>::from_raw(compression, n),
+                 View::<f64, 1>::from_raw(e_old, n), View::<f64, 1>::from_raw(vnewc, n),
+                 View::<mut f64, 1>::from_raw(bvc, n), View::<mut f64, 1>::from_raw(p_new, n));
+    }
+}

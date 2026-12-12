@@ -1,0 +1,67 @@
+// Apps MATVEC_3D_STENCIL, the Sverd variant of the RAJA Performance Suite:
+// the product of a 27 point stencil matrix and a vector on the zones of a 3D
+// mesh. The neighbours of a zone `i` are at `i` plus or minus `kp` (d, c, u),
+// `jp` (b, c, f) and 1 (l, c, r). The matrix is symmetric: only the first 14
+// of its 27 coefficient arrays are stored, and the coefficient that couples
+// `i` to a later neighbour is read at that neighbour, in the array of the
+// opposite direction. The zones of `real_zones` are distinct.
+
+fn matvec_3d_stencil(jp: isize, kp: isize, real_zones: View<isize, 1>, x: View<f64, 1>,
+                     dbl: View<f64, 1>, dbc: View<f64, 1>, dbr: View<f64, 1>,
+                     dcl: View<f64, 1>, dcc: View<f64, 1>, dcr: View<f64, 1>,
+                     dfl: View<f64, 1>, dfc: View<f64, 1>, dfr: View<f64, 1>,
+                     cbl: View<f64, 1>, cbc: View<f64, 1>, cbr: View<f64, 1>,
+                     ccl: View<f64, 1>, ccc: View<f64, 1>, b: View<mut f64, 1>) {
+    parallel for ii in 0..real_zones.len() {
+        let i = real_zones[ii];
+        b[i] = dbl[i] * x[i - kp - jp - 1]
+               + dbc[i] * x[i - kp - jp]
+               + dbr[i] * x[i - kp - jp + 1]
+               + dcl[i] * x[i - kp - 1]
+               + dcc[i] * x[i - kp]
+               + dcr[i] * x[i - kp + 1]
+               + dfl[i] * x[i - kp + jp - 1]
+               + dfc[i] * x[i - kp + jp]
+               + dfr[i] * x[i - kp + jp + 1]
+               + cbl[i] * x[i - jp - 1]
+               + cbc[i] * x[i - jp]
+               + cbr[i] * x[i - jp + 1]
+               + ccl[i] * x[i - 1]
+               + ccc[i] * x[i]
+               + ccl[i + 1] * x[i + 1]
+               + cbr[i + jp - 1] * x[i + jp - 1]
+               + cbc[i + jp] * x[i + jp]
+               + cbl[i + jp + 1] * x[i + jp + 1]
+               + dfr[i + kp - jp - 1] * x[i + kp - jp - 1]
+               + dfc[i + kp - jp] * x[i + kp - jp]
+               + dfl[i + kp - jp + 1] * x[i + kp - jp + 1]
+               + dcr[i + kp - 1] * x[i + kp - 1]
+               + dcc[i + kp] * x[i + kp]
+               + dcl[i + kp + 1] * x[i + kp + 1]
+               + dbr[i + kp + jp - 1] * x[i + kp + jp - 1]
+               + dbc[i + kp + jp] * x[i + kp + jp]
+               + dbl[i + kp + jp + 1] * x[i + kp + jp + 1];
+    }
+}
+
+// `n` zones in `real_zones`, `len` elements in each of the other arrays.
+pub extern "C" fn sverd_apps_matvec_3d_stencil(n: isize, len: isize, jp: isize, kp: isize,
+                                               real_zones: *isize, x: *f64,
+                                               dbl: *f64, dbc: *f64, dbr: *f64,
+                                               dcl: *f64, dcc: *f64, dcr: *f64,
+                                               dfl: *f64, dfc: *f64, dfr: *f64,
+                                               cbl: *f64, cbc: *f64, cbr: *f64,
+                                               ccl: *f64, ccc: *f64, b: *mut f64) {
+    unsafe {
+        matvec_3d_stencil(jp, kp, View::<isize, 1>::from_raw(real_zones, n),
+                          View::<f64, 1>::from_raw(x, len),
+                          View::<f64, 1>::from_raw(dbl, len), View::<f64, 1>::from_raw(dbc, len),
+                          View::<f64, 1>::from_raw(dbr, len), View::<f64, 1>::from_raw(dcl, len),
+                          View::<f64, 1>::from_raw(dcc, len), View::<f64, 1>::from_raw(dcr, len),
+                          View::<f64, 1>::from_raw(dfl, len), View::<f64, 1>::from_raw(dfc, len),
+                          View::<f64, 1>::from_raw(dfr, len), View::<f64, 1>::from_raw(cbl, len),
+                          View::<f64, 1>::from_raw(cbc, len), View::<f64, 1>::from_raw(cbr, len),
+                          View::<f64, 1>::from_raw(ccl, len), View::<f64, 1>::from_raw(ccc, len),
+                          View::<mut f64, 1>::from_raw(b, len));
+    }
+}

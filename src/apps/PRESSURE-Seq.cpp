@@ -13,6 +13,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, apps_pressure, (long n, double cls, double p_cut, double pmin, double eosvmax, const double* compression, const double* e_old, const double* vnewc, double* bvc, double* p_new))
+#endif
+
 namespace rajaperf
 {
 namespace apps
@@ -116,6 +122,25 @@ void PRESSURE::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("PRESSURE_1");
+        RP_FOREIGN(apps_pressure)(iend - ibegin, cls, p_cut, pmin, eosvmax, compression, e_old, vnewc, bvc, p_new);
+        RP_CALI_SUBKERNEL_END("PRESSURE_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  PRESSURE : Unknown variant id = " << vid << std::endl;
     }
@@ -124,7 +149,7 @@ void PRESSURE::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(PRESSURE, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(PRESSURE, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace apps
 } // end namespace rajaperf

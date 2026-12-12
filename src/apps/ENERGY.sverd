@@ -1,0 +1,88 @@
+// Apps ENERGY, the Sverd variant of the RAJA Performance Suite: the six
+// loops of one repetition.
+
+[[pure]]
+fn sound_speed(ssc: f64) -> f64 {
+    if ssc <= 0.1111111e-36 {
+        return 0.3333333e-18;
+    }
+    return sqrt(ssc);
+}
+
+fn energy(rho0: f64, e_cut: f64, emin: f64, q_cut: f64, e_old: View<f64, 1>,
+          delvc: View<f64, 1>, p_new: View<f64, 1>, p_old: View<f64, 1>, q_old: View<f64, 1>,
+          work: View<f64, 1>, comp_half_step: View<f64, 1>, p_half_step: View<f64, 1>,
+          bvc: View<f64, 1>, pbvc: View<f64, 1>, ql_old: View<f64, 1>, qq_old: View<f64, 1>,
+          vnewc: View<f64, 1>, e_new: View<mut f64, 1>, q_new: View<mut f64, 1>) {
+    let n = e_new.len();
+    parallel for i in 0..n {
+        e_new[i] = e_old[i] - 0.5 * delvc[i] * (p_old[i] + q_old[i]) + 0.5 * work[i];
+    }
+    parallel for i in 0..n {
+        if delvc[i] > 0.0 {
+            q_new[i] = 0.0;
+        } else {
+            let vhalf = 1.0 / (1.0 + comp_half_step[i]);
+            let ssc = sound_speed((pbvc[i] * e_new[i] + vhalf * vhalf * bvc[i] * p_half_step[i])
+                                  / rho0);
+            q_new[i] = ssc * ql_old[i] + qq_old[i];
+        }
+    }
+    parallel for i in 0..n {
+        e_new[i] = e_new[i] + 0.5 * delvc[i]
+                   * (3.0 * (p_old[i] + q_old[i]) - 4.0 * (p_half_step[i] + q_new[i]));
+    }
+    parallel for i in 0..n {
+        e_new[i] += 0.5 * work[i];
+        if abs(e_new[i]) < e_cut {
+            e_new[i] = 0.0;
+        }
+        if e_new[i] < emin {
+            e_new[i] = emin;
+        }
+    }
+    parallel for i in 0..n {
+        let mut q_tilde = 0.0;
+        if delvc[i] <= 0.0 {
+            let ssc = sound_speed((pbvc[i] * e_new[i] + vnewc[i] * vnewc[i] * bvc[i] * p_new[i])
+                                  / rho0);
+            q_tilde = ssc * ql_old[i] + qq_old[i];
+        }
+        e_new[i] = e_new[i] - (7.0 * (p_old[i] + q_old[i]) - 8.0 * (p_half_step[i] + q_new[i])
+                               + (p_new[i] + q_tilde)) * delvc[i] / 6.0;
+        if abs(e_new[i]) < e_cut {
+            e_new[i] = 0.0;
+        }
+        if e_new[i] < emin {
+            e_new[i] = emin;
+        }
+    }
+    parallel for i in 0..n {
+        if delvc[i] <= 0.0 {
+            let ssc = sound_speed((pbvc[i] * e_new[i] + vnewc[i] * vnewc[i] * bvc[i] * p_new[i])
+                                  / rho0);
+            q_new[i] = ssc * ql_old[i] + qq_old[i];
+            if abs(q_new[i]) < q_cut {
+                q_new[i] = 0.0;
+            }
+        }
+    }
+}
+
+pub extern "C" fn sverd_apps_energy(n: isize, rho0: f64, e_cut: f64, emin: f64, q_cut: f64,
+                                    e_old: *f64, delvc: *f64, p_new: *f64, p_old: *f64,
+                                    q_old: *f64, work: *f64, comp_half_step: *f64,
+                                    p_half_step: *f64, bvc: *f64, pbvc: *f64, ql_old: *f64,
+                                    qq_old: *f64, vnewc: *f64, e_new: *mut f64,
+                                    q_new: *mut f64) {
+    unsafe {
+        energy(rho0, e_cut, emin, q_cut, View::<f64, 1>::from_raw(e_old, n),
+               View::<f64, 1>::from_raw(delvc, n), View::<f64, 1>::from_raw(p_new, n),
+               View::<f64, 1>::from_raw(p_old, n), View::<f64, 1>::from_raw(q_old, n),
+               View::<f64, 1>::from_raw(work, n), View::<f64, 1>::from_raw(comp_half_step, n),
+               View::<f64, 1>::from_raw(p_half_step, n), View::<f64, 1>::from_raw(bvc, n),
+               View::<f64, 1>::from_raw(pbvc, n), View::<f64, 1>::from_raw(ql_old, n),
+               View::<f64, 1>::from_raw(qq_old, n), View::<f64, 1>::from_raw(vnewc, n),
+               View::<mut f64, 1>::from_raw(e_new, n), View::<mut f64, 1>::from_raw(q_new, n));
+    }
+}

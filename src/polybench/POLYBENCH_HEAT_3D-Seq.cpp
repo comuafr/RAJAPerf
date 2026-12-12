@@ -14,6 +14,12 @@
 #include <iostream>
 
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, polybench_heat_3d, (long n, double* A, double* B))
+#endif
+
 namespace rajaperf
 {
 namespace polybench
@@ -158,6 +164,25 @@ void POLYBENCH_HEAT_3D::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("POLYBENCH_HEAT_3D_1");
+        RP_FOREIGN(polybench_heat_3d)(N, A, B);
+        RP_CALI_SUBKERNEL_END("POLYBENCH_HEAT_3D_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  POLYBENCH_HEAT_3D : Unknown variant id = " << vid << std::endl;
     }
@@ -166,7 +191,7 @@ void POLYBENCH_HEAT_3D::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(POLYBENCH_HEAT_3D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(POLYBENCH_HEAT_3D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace polybench
 } // end namespace rajaperf

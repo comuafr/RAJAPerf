@@ -13,6 +13,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, lcals_hydro_2d, (long jn, long kn, double s, double t, double* za, double* zb, const double* zm, const double* zp, const double* zq, const double* zr, double* zu, double* zv, const double* zz, double* zrout, double* zzout))
+#endif
+
 namespace rajaperf
 {
 namespace lcals
@@ -177,6 +183,26 @@ void HYDRO_2D::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("HYDRO_2D_1");
+        RP_FOREIGN(lcals_hydro_2d)(jn, kn, s, t, zadat, zbdat, zmdat, zpdat, zqdat, zrdat,
+                                   zudat, zvdat, zzdat, zroutdat, zzoutdat);
+        RP_CALI_SUBKERNEL_END("HYDRO_2D_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  HYDRO_2D : Unknown variant id = " << vid << std::endl;
     }
@@ -185,7 +211,7 @@ void HYDRO_2D::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(HYDRO_2D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(HYDRO_2D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace lcals
 } // end namespace rajaperf

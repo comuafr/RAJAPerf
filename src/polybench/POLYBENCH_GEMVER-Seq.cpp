@@ -12,6 +12,13 @@
 #include "RAJA/RAJA.hpp"
 
 #include <iostream>
+
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, polybench_gemver,
+                (long n, double alpha, double beta, double* A, const double* u1, const double* v1, const double* u2, const double* v2, double* w, double* x, const double* y, const double* z))
+#endif
 #include <cstring>
 
 
@@ -250,6 +257,25 @@ void POLYBENCH_GEMVER::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("POLYBENCH_GEMVER_1");
+        RP_FOREIGN(polybench_gemver)(n, alpha, beta, A, u1, v1, u2, v2, w, x, y, z);
+        RP_CALI_SUBKERNEL_END("POLYBENCH_GEMVER_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  POLYBENCH_GEMVER : Unknown variant id = " << vid << std::endl;
     }
@@ -258,7 +284,7 @@ void POLYBENCH_GEMVER::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(POLYBENCH_GEMVER, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(POLYBENCH_GEMVER, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

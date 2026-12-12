@@ -15,6 +15,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, apps_vol3d, (long ibegin, long iend, long len, long jp, long kp, double vnormq, const double* x, const double* y, const double* z, double* vol))
+#endif
+
 namespace rajaperf
 {
 namespace apps
@@ -94,6 +100,25 @@ void VOL3D::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("VOL3D_1");
+        RP_FOREIGN(apps_vol3d)(ibegin, iend, m_array_length, m_domain->jp, m_domain->kp, vnormq, x, y, z, vol);
+        RP_CALI_SUBKERNEL_END("VOL3D_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  VOL3D : Unknown variant id = " << vid << std::endl;
     }
@@ -102,7 +127,7 @@ void VOL3D::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(VOL3D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(VOL3D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace apps
 } // end namespace rajaperf

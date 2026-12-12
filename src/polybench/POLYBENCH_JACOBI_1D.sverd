@@ -1,0 +1,15 @@
+// Polybench JACOBI_1D, the Sverd variant of the RAJA Performance Suite: two
+// sweeps of the 3 point stencil, `a` to `b` then `b` to `a`.
+
+fn jacobi_1d_sweep(a: View<f64, 1>, b: View<mut f64, 1>) {
+    parallel for i in 1..a.len() - 1 {
+        b[i] = 0.33333 * (a[i - 1] + a[i] + a[i + 1]);
+    }
+}
+
+pub extern "C" fn sverd_polybench_jacobi_1d(n: isize, a: *mut f64, b: *mut f64) {
+    unsafe {
+        jacobi_1d_sweep(View::<f64, 1>::from_raw(a, n), View::<mut f64, 1>::from_raw(b, n));
+        jacobi_1d_sweep(View::<f64, 1>::from_raw(b, n), View::<mut f64, 1>::from_raw(a, n));
+    }
+}

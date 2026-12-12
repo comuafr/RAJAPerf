@@ -1,0 +1,46 @@
+// Lcals HYDRO_2D, the Sverd variant of the RAJA Performance Suite: a 2D
+// explicit hydrodynamics fragment in three loop nests. The C++ arrays are
+// row-major: `za[j + k * jn]` is `za[j, k]` here.
+
+fn hydro_2d(s: f64, t: f64, za: View<mut f64, 2>, zb: View<mut f64, 2>, zm: View<f64, 2>,
+            zp: View<f64, 2>, zq: View<f64, 2>, zr: View<f64, 2>, zu: View<mut f64, 2>,
+            zv: View<mut f64, 2>, zz: View<f64, 2>, zrout: View<mut f64, 2>,
+            zzout: View<mut f64, 2>) {
+    let jn = za.extent(0);
+    let kn = za.extent(1);
+    parallel for k in 1..kn - 1, j in 1..jn - 1 {
+        za[j, k] = (zp[j - 1, k + 1] + zq[j - 1, k + 1] - zp[j - 1, k] - zq[j - 1, k])
+                   * (zr[j, k] + zr[j - 1, k]) / (zm[j - 1, k] + zm[j - 1, k + 1]);
+        zb[j, k] = (zp[j - 1, k] + zq[j - 1, k] - zp[j, k] - zq[j, k])
+                   * (zr[j, k] + zr[j, k - 1]) / (zm[j, k] + zm[j - 1, k]);
+    }
+    parallel for k in 1..kn - 1, j in 1..jn - 1 {
+        zu[j, k] += s * (za[j, k] * (zz[j, k] - zz[j + 1, k])
+                         - za[j - 1, k] * (zz[j, k] - zz[j - 1, k])
+                         - zb[j, k] * (zz[j, k] - zz[j, k - 1])
+                         + zb[j, k + 1] * (zz[j, k] - zz[j, k + 1]));
+        zv[j, k] += s * (za[j, k] * (zr[j, k] - zr[j + 1, k])
+                         - za[j - 1, k] * (zr[j, k] - zr[j - 1, k])
+                         - zb[j, k] * (zr[j, k] - zr[j, k - 1])
+                         + zb[j, k + 1] * (zr[j, k] - zr[j, k + 1]));
+    }
+    parallel for k in 1..kn - 1, j in 1..jn - 1 {
+        zrout[j, k] = zr[j, k] + t * zu[j, k];
+        zzout[j, k] = zz[j, k] + t * zv[j, k];
+    }
+}
+
+pub extern "C" fn sverd_lcals_hydro_2d(jn: isize, kn: isize, s: f64, t: f64, za: *mut f64,
+                                       zb: *mut f64, zm: *f64, zp: *f64, zq: *f64, zr: *f64,
+                                       zu: *mut f64, zv: *mut f64, zz: *f64, zrout: *mut f64,
+                                       zzout: *mut f64) {
+    unsafe {
+        hydro_2d(s, t, View::<mut f64, 2>::from_raw(za, jn, kn),
+                 View::<mut f64, 2>::from_raw(zb, jn, kn), View::<f64, 2>::from_raw(zm, jn, kn),
+                 View::<f64, 2>::from_raw(zp, jn, kn), View::<f64, 2>::from_raw(zq, jn, kn),
+                 View::<f64, 2>::from_raw(zr, jn, kn), View::<mut f64, 2>::from_raw(zu, jn, kn),
+                 View::<mut f64, 2>::from_raw(zv, jn, kn), View::<f64, 2>::from_raw(zz, jn, kn),
+                 View::<mut f64, 2>::from_raw(zrout, jn, kn),
+                 View::<mut f64, 2>::from_raw(zzout, jn, kn));
+    }
+}

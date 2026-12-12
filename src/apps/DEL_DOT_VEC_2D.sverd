@@ -1,0 +1,51 @@
+// Apps DEL_DOT_VEC_2D, the Sverd variant of the RAJA Performance Suite: the
+// divergence of a vector field on the zones of a 2D mesh. A zone `i` has its
+// four nodes at `i + 1`, `i + 1 + jp`, `i + jp` and `i`, in that order; the
+// zones of `real_zones` are distinct.
+
+fn del_dot_vec_2d(jp: isize, ptiny: f64, half: f64, real_zones: View<isize, 1>, x: View<f64, 1>,
+                  y: View<f64, 1>, xdot: View<f64, 1>, ydot: View<f64, 1>,
+                  div: View<mut f64, 1>) {
+    parallel for ii in 0..real_zones.len() {
+        let i = real_zones[ii];
+        let n1 = i + 1;
+        let n2 = i + 1 + jp;
+        let n3 = i + jp;
+        let n4 = i;
+
+        let xi = half * (x[n1] + x[n2] - x[n3] - x[n4]);
+        let xj = half * (x[n2] + x[n3] - x[n4] - x[n1]);
+
+        let yi = half * (y[n1] + y[n2] - y[n3] - y[n4]);
+        let yj = half * (y[n2] + y[n3] - y[n4] - y[n1]);
+
+        let fxi = half * (xdot[n1] + xdot[n2] - xdot[n3] - xdot[n4]);
+        let fxj = half * (xdot[n2] + xdot[n3] - xdot[n4] - xdot[n1]);
+
+        let fyi = half * (ydot[n1] + ydot[n2] - ydot[n3] - ydot[n4]);
+        let fyj = half * (ydot[n2] + ydot[n3] - ydot[n4] - ydot[n1]);
+
+        let rarea = 1.0 / (xi * yj - xj * yi + ptiny);
+
+        let dfxdx = rarea * (fxi * yj - fxj * yi);
+
+        let dfydy = rarea * (fyj * xi - fyi * xj);
+
+        let affine = (ydot[n1] + ydot[n2] + ydot[n3] + ydot[n4])
+                     / (y[n1] + y[n2] + y[n3] + y[n4]);
+
+        div[i] = dfxdx + dfydy + affine;
+    }
+}
+
+// `n` zones in `real_zones`, `len` elements in each of the five arrays.
+pub extern "C" fn sverd_apps_del_dot_vec_2d(n: isize, len: isize, jp: isize, ptiny: f64,
+                                            half: f64, real_zones: *isize, x: *f64, y: *f64,
+                                            xdot: *f64, ydot: *f64, div: *mut f64) {
+    unsafe {
+        del_dot_vec_2d(jp, ptiny, half, View::<isize, 1>::from_raw(real_zones, n),
+                       View::<f64, 1>::from_raw(x, len), View::<f64, 1>::from_raw(y, len),
+                       View::<f64, 1>::from_raw(xdot, len), View::<f64, 1>::from_raw(ydot, len),
+                       View::<mut f64, 1>::from_raw(div, len));
+    }
+}

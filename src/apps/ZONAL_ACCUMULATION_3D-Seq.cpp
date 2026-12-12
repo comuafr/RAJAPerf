@@ -15,6 +15,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, apps_zonal_accumulation_3d, (long n, long nodal_len, long zonal_len, long jp, long kp, const long* real_zones, const double* x, double* vol))
+#endif
+
 namespace rajaperf
 {
 namespace apps
@@ -100,6 +106,25 @@ void ZONAL_ACCUMULATION_3D::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("ZONAL_ACCUMULATION_3D_1");
+        RP_FOREIGN(apps_zonal_accumulation_3d)(iend - ibegin, m_nodal_array_length, m_zonal_array_length, m_domain->jp, m_domain->kp, real_zones, x, vol);
+        RP_CALI_SUBKERNEL_END("ZONAL_ACCUMULATION_3D_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  ZONAL_ACCUMULATION_3D : Unknown variant id = " << vid << std::endl;
     }
@@ -108,7 +133,7 @@ void ZONAL_ACCUMULATION_3D::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(ZONAL_ACCUMULATION_3D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(ZONAL_ACCUMULATION_3D, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace apps
 } // end namespace rajaperf

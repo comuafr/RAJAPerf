@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_lcals_int_predict(long n, double dm22, double dm23, double dm24, double dm25, double dm26, double dm27, double dm28, double c0, double* px);
+RP_FOREIGN_DECL(void, lcals_int_predict, (long n, double dm22, double dm23, double dm24, double dm25, double dm26, double dm27, double dm28, double c0, double* px))
 #endif
 
 namespace rajaperf
@@ -97,14 +99,15 @@ void INT_PREDICT::runSeqVariant(VariantID vid)
 #endif // RUN_RAJA_SEQ
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
       for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
 
         RP_CALI_SUBKERNEL_BEGIN("INT_PREDICT_1");
-        sverd_lcals_int_predict(iend, dm22, dm23, dm24, dm25, dm26, dm27, dm28, c0, px);
+        RP_FOREIGN(lcals_int_predict)(iend, dm22, dm23, dm24, dm25, dm26, dm27, dm28, c0, px);
         RP_CALI_SUBKERNEL_END("INT_PREDICT_1");
 
       }
@@ -122,7 +125,7 @@ void INT_PREDICT::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(INT_PREDICT, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(INT_PREDICT, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace lcals
 } // end namespace rajaperf

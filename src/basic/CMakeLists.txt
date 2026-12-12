@@ -7,8 +7,10 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
-sverd_kernel_objects(basic_sverd COPY8 DAXPY IF_QUAD INIT3 INIT_VIEW1D INIT_VIEW1D_OFFSET
-                     MULADDSUB NESTED_INIT PI_REDUCE REDUCE3_INT TRAP_INT)
+sverd_kernel_objects(basic_sverd
+  COPY8 DAXPY IF_QUAD INIT3 INIT_VIEW1D
+  INIT_VIEW1D_OFFSET MULADDSUB NESTED_INIT PI_REDUCE REDUCE3_INT
+  REDUCE_STRUCT TRAP_INT)
 
 blt_add_library(
   NAME basic

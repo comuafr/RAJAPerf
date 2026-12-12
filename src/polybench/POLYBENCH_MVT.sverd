@@ -1,0 +1,30 @@
+// Polybench MVT, the Sverd variant of the RAJA Performance Suite. The data
+// is row-major in C: the first index of a view is the second one of C.
+
+fn mvt(x1: View<mut f64, 1>, x2: View<mut f64, 1>, y1: View<f64, 1>, y2: View<f64, 1>,
+       a: View<f64, 2>) {
+    let n = x1.len();
+    parallel for i in 0..n {
+        let mut dot = 0.0;
+        reduce(+: dot) for j in 0..n {
+            dot += a[j, i] * y1[j];
+        }
+        x1[i] = dot;
+    }
+    parallel for i in 0..n {
+        let mut dot = 0.0;
+        reduce(+: dot) for j in 0..n {
+            dot += a[i, j] * y2[i];
+        }
+        x2[i] = dot;
+    }
+}
+
+pub extern "C" fn sverd_polybench_mvt(n: isize, x1: *mut f64, x2: *mut f64, y1: *f64, y2: *f64,
+                                      a: *f64) {
+    unsafe {
+        mvt(View::<mut f64, 1>::from_raw(x1, n), View::<mut f64, 1>::from_raw(x2, n),
+            View::<f64, 1>::from_raw(y1, n), View::<f64, 1>::from_raw(y2, n),
+            View::<f64, 2>::from_raw(a, n, n));
+    }
+}

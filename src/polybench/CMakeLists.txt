@@ -7,9 +7,15 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
+sverd_kernel_objects(polybench_sverd
+  POLYBENCH_2MM POLYBENCH_3MM POLYBENCH_ADI POLYBENCH_ATAX POLYBENCH_FDTD_2D
+  POLYBENCH_FLOYD_WARSHALL POLYBENCH_GEMM POLYBENCH_GEMVER POLYBENCH_GESUMMV POLYBENCH_HEAT_3D
+  POLYBENCH_JACOBI_1D POLYBENCH_JACOBI_2D POLYBENCH_MVT)
+
 blt_add_library(
   NAME polybench
-  SOURCES POLYBENCH_2MM.cpp 
+  SOURCES ${polybench_sverd}
+          POLYBENCH_2MM.cpp 
           POLYBENCH_2MM-Seq.cpp
           POLYBENCH_2MM-Hip.cpp
           POLYBENCH_2MM-Cuda.cpp

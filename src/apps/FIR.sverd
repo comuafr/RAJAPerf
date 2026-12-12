@@ -1,0 +1,22 @@
+// Apps FIR, the Sverd variant of the RAJA Performance Suite: a finite
+// impulse response filter. `input` has `coeff.len() - 1` elements more than
+// `out`.
+
+fn fir(coeff: View<f64, 1>, input: View<f64, 1>, out: View<mut f64, 1>) {
+    parallel for i in 0..out.len() {
+        let mut sum = 0.0;
+        reduce(+: sum) for j in 0..coeff.len() {
+            sum += coeff[j] * input[i + j];
+        }
+        out[i] = sum;
+    }
+}
+
+pub extern "C" fn sverd_apps_fir(n: isize, coefflen: isize, coeff: *f64, input: *f64,
+                                 out: *mut f64) {
+    unsafe {
+        fir(View::<f64, 1>::from_raw(coeff, coefflen),
+            View::<f64, 1>::from_raw(input, n + coefflen - 1),
+            View::<mut f64, 1>::from_raw(out, n));
+    }
+}

@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" double sverd_stream_dot(long n, const double* a, const double* b, double init);
+RP_FOREIGN_DECL(double, stream_dot, (long n, const double* a, const double* b, double init))
 #endif
 
 namespace rajaperf
@@ -184,14 +186,15 @@ void DOT::runSeqVariant(VariantID vid)
 #endif // RUN_RAJA_SEQ
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
       for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
 
         RP_CALI_SUBKERNEL_BEGIN("DOT_1");
-        m_dot += sverd_stream_dot(iend - ibegin, a, b, m_dot_init);
+        m_dot += RP_FOREIGN(stream_dot)(iend - ibegin, a, b, m_dot_init);
         RP_CALI_SUBKERNEL_END("DOT_1");
 
       }
@@ -213,7 +216,7 @@ void DOT::runSeqVariant(VariantID vid)
 void DOT::defineSeqVariantTunings()
 {
 
-  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq}) {
+  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq}) {
 
     addVariantTuning<&DOT::runSeqVariant<0>>(
         vid, "default");

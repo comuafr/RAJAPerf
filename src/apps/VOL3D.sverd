@@ -1,0 +1,77 @@
+// Apps VOL3D, the Sverd variant of the RAJA Performance Suite: the volume of
+// the zones of a 3D mesh. A zone `i` has its eight nodes at `i`, `i + 1`,
+// `i + jp`, `i + 1 + jp`, and the same four at `+ kp`.
+
+fn vol3d(ibegin: isize, iend: isize, jp: isize, kp: isize, vnormq: f64, x: View<f64, 1>,
+         y: View<f64, 1>, z: View<f64, 1>, vol: View<mut f64, 1>) {
+    parallel for i in ibegin..iend {
+        let n0 = i;
+        let n1 = i + 1;
+        let n2 = i + jp;
+        let n3 = i + 1 + jp;
+        let n4 = i + kp;
+        let n5 = i + 1 + kp;
+        let n6 = i + jp + kp;
+        let n7 = i + 1 + jp + kp;
+
+        let x71 = x[n7] - x[n1];
+        let x72 = x[n7] - x[n2];
+        let x74 = x[n7] - x[n4];
+        let x30 = x[n3] - x[n0];
+        let x50 = x[n5] - x[n0];
+        let x60 = x[n6] - x[n0];
+
+        let y71 = y[n7] - y[n1];
+        let y72 = y[n7] - y[n2];
+        let y74 = y[n7] - y[n4];
+        let y30 = y[n3] - y[n0];
+        let y50 = y[n5] - y[n0];
+        let y60 = y[n6] - y[n0];
+
+        let z71 = z[n7] - z[n1];
+        let z72 = z[n7] - z[n2];
+        let z74 = z[n7] - z[n4];
+        let z30 = z[n3] - z[n0];
+        let z50 = z[n5] - z[n0];
+        let z60 = z[n6] - z[n0];
+
+        let mut xps = x71 + x60;
+        let mut yps = y71 + y60;
+        let mut zps = z71 + z60;
+
+        let mut cyz = y72 * z30 - z72 * y30;
+        let mut czx = z72 * x30 - x72 * z30;
+        let mut cxy = x72 * y30 - y72 * x30;
+        vol[i] = xps * cyz + yps * czx + zps * cxy;
+
+        xps = x72 + x50;
+        yps = y72 + y50;
+        zps = z72 + z50;
+
+        cyz = y74 * z60 - z74 * y60;
+        czx = z74 * x60 - x74 * z60;
+        cxy = x74 * y60 - y74 * x60;
+        vol[i] += xps * cyz + yps * czx + zps * cxy;
+
+        xps = x74 + x30;
+        yps = y74 + y30;
+        zps = z74 + z30;
+
+        cyz = y71 * z50 - z71 * y50;
+        czx = z71 * x50 - x71 * z50;
+        cxy = x71 * y50 - y71 * x50;
+        vol[i] += xps * cyz + yps * czx + zps * cxy;
+
+        vol[i] *= vnormq;
+    }
+}
+
+// The zones `ibegin..iend`; `len` elements in each of the four arrays.
+pub extern "C" fn sverd_apps_vol3d(ibegin: isize, iend: isize, len: isize, jp: isize, kp: isize,
+                                   vnormq: f64, x: *f64, y: *f64, z: *f64, vol: *mut f64) {
+    unsafe {
+        vol3d(ibegin, iend, jp, kp, vnormq, View::<f64, 1>::from_raw(x, len),
+              View::<f64, 1>::from_raw(y, len), View::<f64, 1>::from_raw(z, len),
+              View::<mut f64, 1>::from_raw(vol, len));
+    }
+}

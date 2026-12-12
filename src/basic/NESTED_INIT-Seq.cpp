@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_basic_nested_init(long ni, long nj, long nk, double* array);
+RP_FOREIGN_DECL(void, basic_nested_init, (long ni, long nj, long nk, double* array))
 #endif
 
 namespace rajaperf
@@ -118,14 +120,15 @@ void NESTED_INIT::runSeqVariant(VariantID vid)
 #endif // RUN_RAJA_SEQ
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
       for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
 
         RP_CALI_SUBKERNEL_BEGIN("NESTED_INIT_1");
-        sverd_basic_nested_init(ni, nj, nk, array);
+        RP_FOREIGN(basic_nested_init)(ni, nj, nk, array);
         RP_CALI_SUBKERNEL_END("NESTED_INIT_1");
 
       }
@@ -143,7 +146,7 @@ void NESTED_INIT::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(NESTED_INIT, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(NESTED_INIT, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

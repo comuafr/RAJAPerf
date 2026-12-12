@@ -7,9 +7,14 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
+sverd_kernel_objects(apps_sverd
+  DEL_DOT_VEC_2D ENERGY FIR LTIMES LTIMES_NOVIEW
+  MATVEC_3D_STENCIL NODAL_ACCUMULATION_3D PRESSURE VOL3D ZONAL_ACCUMULATION_3D)
+
 blt_add_library(
   NAME apps
-  SOURCES AppsData.cpp
+  SOURCES ${apps_sverd}
+          AppsData.cpp
           CONVECTION3DPA.cpp
           CONVECTION3DPA-Cuda.cpp
           CONVECTION3DPA-Hip.cpp

@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_basic_copy8(long n, const double* const* x, double* const* y);
+RP_FOREIGN_DECL(void, basic_copy8, (long n, const double* const* x, double* const* y))
 #endif
 
 namespace rajaperf
@@ -97,7 +99,8 @@ void COPY8::runSeqVariant(VariantID vid)
 #endif
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
@@ -106,7 +109,7 @@ void COPY8::runSeqVariant(VariantID vid)
         RP_CALI_SUBKERNEL_BEGIN("COPY8_1");
         const double* xs[8] = {x0, x1, x2, x3, x4, x5, x6, x7};
         double* ys[8] = {y0, y1, y2, y3, y4, y5, y6, y7};
-        sverd_basic_copy8(iend - ibegin, xs, ys);
+        RP_FOREIGN(basic_copy8)(iend - ibegin, xs, ys);
         RP_CALI_SUBKERNEL_END("COPY8_1");
 
       }
@@ -124,7 +127,7 @@ void COPY8::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(COPY8, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(COPY8, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

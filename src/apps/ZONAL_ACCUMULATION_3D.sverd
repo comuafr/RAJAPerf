@@ -1,0 +1,23 @@
+// Apps ZONAL_ACCUMULATION_3D, the Sverd variant of the RAJA Performance
+// Suite: the mean over its eight nodes of each zone. The zones of
+// `real_zones` are distinct.
+
+fn zonal_accumulation_3d(jp: isize, kp: isize, real_zones: View<isize, 1>, x: View<f64, 1>,
+                         vol: View<mut f64, 1>) {
+    parallel for ii in 0..real_zones.len() {
+        let i = real_zones[ii];
+        vol[i] = 0.125 * (x[i] + x[i + 1] + x[i + jp] + x[i + 1 + jp] + x[i + kp]
+                          + x[i + 1 + kp] + x[i + jp + kp] + x[i + 1 + jp + kp]);
+    }
+}
+
+// `n` zones in `real_zones`, `nodal_len` elements in `x`, `zonal_len` in `vol`.
+pub extern "C" fn sverd_apps_zonal_accumulation_3d(n: isize, nodal_len: isize, zonal_len: isize,
+                                                   jp: isize, kp: isize, real_zones: *isize,
+                                                   x: *f64, vol: *mut f64) {
+    unsafe {
+        zonal_accumulation_3d(jp, kp, View::<isize, 1>::from_raw(real_zones, n),
+                              View::<f64, 1>::from_raw(x, nodal_len),
+                              View::<mut f64, 1>::from_raw(vol, zonal_len));
+    }
+}

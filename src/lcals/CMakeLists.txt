@@ -7,8 +7,10 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
-sverd_kernel_objects(lcals_sverd DIFF_PREDICT EOS FIRST_DIFF FIRST_MIN FIRST_SUM
-                     GEN_LIN_RECUR HYDRO_1D INT_PREDICT PLANCKIAN TRIDIAG_ELIM)
+sverd_kernel_objects(lcals_sverd
+  DIFF_PREDICT EOS FIRST_DIFF FIRST_MIN FIRST_SUM
+  GEN_LIN_RECUR HYDRO_1D HYDRO_2D INT_PREDICT PLANCKIAN
+  TRIDIAG_ELIM)
 
 blt_add_library(
   NAME lcals

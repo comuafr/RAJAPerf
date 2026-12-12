@@ -1,0 +1,38 @@
+// Polybench 2MM, the Sverd variant of the RAJA Performance Suite. The data
+// is row-major in C: the first index of a view is the second one of C.
+
+fn mm2(alpha: f64, beta: f64, tmp: View<mut f64, 2>, a: View<f64, 2>, b: View<f64, 2>,
+       c: View<f64, 2>, d: View<mut f64, 2>) {
+    let ni = tmp.extent(1);
+    let nj = tmp.extent(0);
+    let nk = a.extent(0);
+    let nl = d.extent(0);
+    parallel for i in 0..ni {
+        for j in 0..nj {
+            let mut dot = 0.0;
+            reduce(+: dot) for k in 0..nk {
+                dot += alpha * a[k, i] * b[j, k];
+            }
+            tmp[j, i] = dot;
+        }
+    }
+    parallel for i in 0..ni {
+        for l in 0..nl {
+            let mut dot = beta;
+            reduce(+: dot) for j in 0..nj {
+                dot += tmp[j, i] * c[l, j];
+            }
+            d[l, i] = dot;
+        }
+    }
+}
+
+pub extern "C" fn sverd_polybench_2mm(ni: isize, nj: isize, nk: isize, nl: isize, alpha: f64,
+                                      beta: f64, tmp: *mut f64, a: *f64, b: *f64, c: *f64,
+                                      d: *mut f64) {
+    unsafe {
+        mm2(alpha, beta, View::<mut f64, 2>::from_raw(tmp, nj, ni),
+            View::<f64, 2>::from_raw(a, nk, ni), View::<f64, 2>::from_raw(b, nj, nk),
+            View::<f64, 2>::from_raw(c, nl, nj), View::<mut f64, 2>::from_raw(d, nl, ni));
+    }
+}

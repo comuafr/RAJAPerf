@@ -14,8 +14,10 @@
 #include <limits>
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_basic_reduce3_int(long n, const int* vec, int* sum, int* lo, int* hi);
+RP_FOREIGN_DECL(void, basic_reduce3_int, (long n, const int* vec, int* sum, int* lo, int* hi))
 #endif
 
 namespace rajaperf
@@ -165,7 +167,8 @@ void REDUCE3_INT::runSeqVariant(VariantID vid)
 #endif // RUN_RAJA_SEQ
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
@@ -175,7 +178,7 @@ void REDUCE3_INT::runSeqVariant(VariantID vid)
         Int_type vsum = m_vsum_init;
         Int_type vmin = m_vmin_init;
         Int_type vmax = m_vmax_init;
-        sverd_basic_reduce3_int(iend - ibegin, vec, &vsum, &vmin, &vmax);
+        RP_FOREIGN(basic_reduce3_int)(iend - ibegin, vec, &vsum, &vmin, &vmax);
         m_vsum = vsum;
         m_vmin = vmin;
         m_vmax = vmax;
@@ -199,7 +202,7 @@ void REDUCE3_INT::runSeqVariant(VariantID vid)
 void REDUCE3_INT::defineSeqVariantTunings()
 {
 
-  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq}) {
+  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq}) {
 
     addVariantTuning<&REDUCE3_INT::runSeqVariant<0>>(
         vid, "default");

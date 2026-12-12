@@ -179,10 +179,39 @@ if (ENABLE_SVERD)
   add_definitions(-DRUN_SVERD)
 endif ()
 
+# The Fortran_Seq variant: the same kernels written in Fortran (KERNEL.f90),
+# with the C interface of the Sverd ones, as a second reference. It needs
+# ENABLE_SVERD: the Seq variant file calls one or the other.
+option(ENABLE_FORTRAN_KERNELS "Build the Fortran_Seq variant of the kernels that have one" Off)
+set(FORTRAN_KERNEL_COMPILER "flang" CACHE FILEPATH "The Fortran compiler of the kernels")
+set(FORTRAN_KERNEL_FLAGS "-O3;-march=native" CACHE STRING "Options of the Fortran compiler for the kernels")
+if (ENABLE_FORTRAN_KERNELS)
+  if (NOT ENABLE_SVERD)
+    message(FATAL_ERROR "ENABLE_FORTRAN_KERNELS needs ENABLE_SVERD")
+  endif ()
+  add_definitions(-DRUN_FORTRAN)
+endif ()
+
 # Sets OUT to the objects of the kernels named, to add to the SOURCES of
 # their group; empty without ENABLE_SVERD.
 function(sverd_kernel_objects OUT)
   set(objects)
+  if (ENABLE_FORTRAN_KERNELS)
+    foreach(kernel ${ARGN})
+      set(source ${CMAKE_CURRENT_SOURCE_DIR}/${kernel}.f90)
+      set(object ${CMAKE_CURRENT_BINARY_DIR}/${kernel}.f90.o)
+      add_custom_command(
+        OUTPUT ${object}
+        COMMAND ${FORTRAN_KERNEL_COMPILER} ${FORTRAN_KERNEL_FLAGS}
+                -J ${CMAKE_CURRENT_BINARY_DIR} -c ${source} -o ${object}
+        DEPENDS ${source}
+        COMMENT "Compiling the Fortran kernel ${kernel}"
+        VERBATIM)
+      set_source_files_properties(${object} PROPERTIES
+                                  EXTERNAL_OBJECT TRUE GENERATED TRUE)
+      list(APPEND objects ${object})
+    endforeach()
+  endif ()
   if (ENABLE_SVERD)
     foreach(kernel ${ARGN})
       set(source ${CMAKE_CURRENT_SOURCE_DIR}/${kernel}.sverd)

@@ -344,6 +344,7 @@ static const std::string VariantNames [] =
   std::string("Lambda_Seq"),
   std::string("RAJA_Seq"),
   std::string("Sverd_Seq"),
+  std::string("Fortran_Seq"),
 
   std::string("Base_OpenMP"),
   std::string("Lambda_OpenMP"),
@@ -600,6 +601,11 @@ bool isVariantAvailable(VariantID vid)
 #endif
 #if defined(RUN_SVERD)
   if ( vid == Sverd_Seq ) {
+    ret_val = true;
+  }
+#endif
+#if defined(RUN_FORTRAN)
+  if ( vid == Fortran_Seq ) {
     ret_val = true;
   }
 #endif

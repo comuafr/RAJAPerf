@@ -1,0 +1,31 @@
+// Polybench FDTD_2D, the Sverd variant of the RAJA Performance Suite: one
+// time step of the finite difference time domain kernel. The C++ arrays are
+// row-major: `ey[j + i * ny]` is `ey[j, i]` here.
+
+fn fdtd_2d(src: f64, ex: View<mut f64, 2>, ey: View<mut f64, 2>, hz: View<mut f64, 2>) {
+    let ny = hz.extent(0);
+    let nx = hz.extent(1);
+    parallel for j in 0..ny {
+        ey[j, 0] = src;
+    }
+    parallel for i in 1..nx, j in 0..ny {
+        ey[j, i] = ey[j, i] - 0.5 * (hz[j, i] - hz[j, i - 1]);
+    }
+    parallel for i in 0..nx, j in 1..ny {
+        ex[j, i] = ex[j, i] - 0.5 * (hz[j, i] - hz[j - 1, i]);
+    }
+    parallel for i in 0..nx - 1, j in 0..ny - 1 {
+        hz[j, i] = hz[j, i] - 0.7 * (ex[j + 1, i] - ex[j, i] + ey[j, i + 1] - ey[j, i]);
+    }
+}
+
+pub extern "C" fn sverd_polybench_fdtd_2d(nx: isize, ny: isize, t: isize, tsteps: isize,
+                                          fict: *f64, ex: *mut f64, ey: *mut f64,
+                                          hz: *mut f64) {
+    unsafe {
+        let f = View::<f64, 1>::from_raw(fict, tsteps);
+        fdtd_2d(f[t], View::<mut f64, 2>::from_raw(ex, ny, nx),
+                View::<mut f64, 2>::from_raw(ey, ny, nx),
+                View::<mut f64, 2>::from_raw(hz, ny, nx));
+    }
+}

@@ -242,6 +242,7 @@ enum VariantID {
   Lambda_Seq,
   RAJA_Seq,
   Sverd_Seq,  // the kernel written in Sverd and compiled by sverdc
+  Fortran_Seq,  // the kernel written in Fortran, same interface
 
   Base_OpenMP,
   Lambda_OpenMP,

@@ -1,0 +1,22 @@
+// Apps LTIMES_NOVIEW, the Sverd variant of the RAJA Performance Suite: the
+// moments `phi` of the angular flux `psi`. The first index is the fastest in
+// memory: `phi[m, g, z]`, `ell[m, d]`, `psi[d, g, z]`.
+
+fn ltimes_noview(ell: View<f64, 2>, psi: View<f64, 3>, phi: View<mut f64, 3>) {
+    let num_m = ell.extent(0);
+    let num_d = ell.extent(1);
+    parallel for z in 0..phi.extent(2) {
+        for g in 0..phi.extent(1), m in 0..num_m, d in 0..num_d {
+            phi[m, g, z] += ell[m, d] * psi[d, g, z];
+        }
+    }
+}
+
+pub extern "C" fn sverd_apps_ltimes_noview(num_d: isize, num_z: isize, num_g: isize, num_m: isize,
+                                           elldat: *f64, psidat: *f64, phidat: *mut f64) {
+    unsafe {
+        ltimes_noview(View::<f64, 2>::from_raw(elldat, num_m, num_d),
+                      View::<f64, 3>::from_raw(psidat, num_d, num_g, num_z),
+                      View::<mut f64, 3>::from_raw(phidat, num_m, num_g, num_z));
+    }
+}

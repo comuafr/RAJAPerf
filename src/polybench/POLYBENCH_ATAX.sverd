@@ -1,0 +1,28 @@
+// Polybench ATAX, the Sverd variant of the RAJA Performance Suite. The data
+// is row-major in C: the first index of a view is the second one of C.
+
+fn atax(tmp: View<mut f64, 1>, y: View<mut f64, 1>, x: View<f64, 1>, a: View<f64, 2>) {
+    let n = x.len();
+    parallel for i in 0..n {
+        y[i] = 0.0;
+        let mut dot = 0.0;
+        reduce(+: dot) for j in 0..n {
+            dot += a[j, i] * x[j];
+        }
+        tmp[i] = dot;
+    }
+    parallel for j in 0..n {
+        let mut dot = y[j];
+        reduce(+: dot) for i in 0..n {
+            dot += a[j, i] * tmp[i];
+        }
+        y[j] = dot;
+    }
+}
+
+pub extern "C" fn sverd_polybench_atax(n: isize, tmp: *mut f64, y: *mut f64, x: *f64, a: *f64) {
+    unsafe {
+        atax(View::<mut f64, 1>::from_raw(tmp, n), View::<mut f64, 1>::from_raw(y, n),
+             View::<f64, 1>::from_raw(x, n), View::<f64, 2>::from_raw(a, n, n));
+    }
+}

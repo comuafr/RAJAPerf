@@ -13,8 +13,10 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
 #if defined(RUN_SVERD)
-extern "C" void sverd_basic_daxpy(long n, double a, const double* x, double* y);
+RP_FOREIGN_DECL(void, basic_daxpy, (long n, double a, const double* x, double* y))
 #endif
 
 namespace rajaperf
@@ -97,14 +99,15 @@ void DAXPY::runSeqVariant(VariantID vid)
 #endif
 
 #if defined(RUN_SVERD)
-    case Sverd_Seq : {
+    case Sverd_Seq :
+    case Fortran_Seq : {
 
       startTimer();
       // Loop counter increment uses macro to quiet C++20 compiler warning
       for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
 
         RP_CALI_SUBKERNEL_BEGIN("DAXPY_1");
-        sverd_basic_daxpy(iend - ibegin, a, x, y);
+        RP_FOREIGN(basic_daxpy)(iend - ibegin, a, x, y);
         RP_CALI_SUBKERNEL_END("DAXPY_1");
 
       }
@@ -122,7 +125,7 @@ void DAXPY::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(DAXPY, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(DAXPY, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace basic
 } // end namespace rajaperf

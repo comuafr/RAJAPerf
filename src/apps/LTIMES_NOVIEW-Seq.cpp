@@ -13,6 +13,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, apps_ltimes_noview, (long num_d, long num_z, long num_g, long num_m, const double* elldat, const double* psidat, double* phidat))
+#endif
+
 namespace rajaperf
 {
 namespace apps
@@ -174,6 +180,25 @@ void LTIMES_NOVIEW::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("LTIMES_NOVIEW_1");
+        RP_FOREIGN(apps_ltimes_noview)(num_d, num_z, num_g, num_m, elldat, psidat, phidat);
+        RP_CALI_SUBKERNEL_END("LTIMES_NOVIEW_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n LTIMES_NOVIEW : Unknown variant id = " << vid << std::endl;
     }
@@ -185,7 +210,7 @@ void LTIMES_NOVIEW::runSeqVariant(VariantID vid)
 void LTIMES_NOVIEW::defineSeqVariantTunings()
 {
 
-  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq}) {
+  for (VariantID vid : {Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq}) {
 
     if (vid == RAJA_Seq) {
 

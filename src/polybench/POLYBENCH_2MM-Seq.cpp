@@ -13,6 +13,13 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, polybench_2mm,
+                (long ni, long nj, long nk, long nl, double alpha, double beta, double* tmp, const double* A, const double* B, const double* C, double* D))
+#endif
+
 
 namespace rajaperf
 {
@@ -199,6 +206,25 @@ void POLYBENCH_2MM::runSeqVariant(VariantID vid)
 
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("POLYBENCH_2MM_1");
+        RP_FOREIGN(polybench_2mm)(ni, nj, nk, nl, alpha, beta, tmp, A, B, C, D);
+        RP_CALI_SUBKERNEL_END("POLYBENCH_2MM_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  POLYBENCH_2MM : Unknown variant id = " << vid << std::endl;
     }
@@ -207,7 +233,7 @@ void POLYBENCH_2MM::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(POLYBENCH_2MM, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(POLYBENCH_2MM, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace polybench
 } // end namespace rajaperf

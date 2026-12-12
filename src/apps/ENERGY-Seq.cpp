@@ -13,6 +13,12 @@
 
 #include <iostream>
 
+#include "common/ForeignKernel.hpp"
+
+#if defined(RUN_SVERD)
+RP_FOREIGN_DECL(void, apps_energy, (long n, double rho0, double e_cut, double emin, double q_cut, const double* e_old, const double* delvc, const double* p_new, const double* p_old, const double* q_old, const double* work, const double* comp_half_step, const double* p_half_step, const double* bvc, const double* pbvc, const double* ql_old, const double* qq_old, const double* vnewc, double* e_new, double* q_new))
+#endif
+
 namespace rajaperf
 {
 namespace apps
@@ -196,6 +202,25 @@ void ENERGY::runSeqVariant(VariantID vid)
     }
 #endif // RUN_RAJA_SEQ
 
+#if defined(RUN_SVERD)
+    case Sverd_Seq :
+    case Fortran_Seq : {
+
+      startTimer();
+      // Loop counter increment uses macro to quiet C++20 compiler warning
+      for (RepIndex_type irep = 0; irep < run_reps; RP_REPCOUNTINC(irep)) {
+
+        RP_CALI_SUBKERNEL_BEGIN("ENERGY_1");
+        RP_FOREIGN(apps_energy)(iend - ibegin, rho0, e_cut, emin, q_cut, e_old, delvc, p_new, p_old, q_old, work, compHalfStep, pHalfStep, bvc, pbvc, ql_old, qq_old, vnewc, e_new, q_new);
+        RP_CALI_SUBKERNEL_END("ENERGY_1");
+
+      }
+      stopTimer();
+
+      break;
+    }
+#endif
+
     default : {
       getCout() << "\n  ENERGY : Unknown variant id = " << vid << std::endl;
     }
@@ -204,7 +229,7 @@ void ENERGY::runSeqVariant(VariantID vid)
 
 }
 
-RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(ENERGY, Seq, Base_Seq, Lambda_Seq, RAJA_Seq)
+RAJAPERF_DEFAULT_TUNING_DEFINE_BOILERPLATE(ENERGY, Seq, Base_Seq, Lambda_Seq, RAJA_Seq, Sverd_Seq, Fortran_Seq)
 
 } // end namespace apps
 } // end namespace rajaperf
