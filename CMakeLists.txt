@@ -183,7 +183,7 @@ endif ()
 # with the C interface of the Sverd ones, as a second reference. It needs
 # ENABLE_SVERD: the Seq variant file calls one or the other.
 option(ENABLE_FORTRAN_KERNELS "Build the Fortran_Seq variant of the kernels that have one" Off)
-set(FORTRAN_KERNEL_COMPILER "flang" CACHE FILEPATH "The Fortran compiler of the kernels")
+set(FORTRAN_KERNEL_COMPILER "flang" CACHE STRING "The Fortran compiler of the kernels")
 set(FORTRAN_KERNEL_FLAGS "-O3;-march=native" CACHE STRING "Options of the Fortran compiler for the kernels")
 if (ENABLE_FORTRAN_KERNELS)
   if (NOT ENABLE_SVERD)
